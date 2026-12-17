@@ -1,0 +1,60 @@
+# Android APK'yı GitHub'ın sunucularında derler.
+# Sonuç: "Releases" bölümünde indirilebilir APK + "apk-build" dalında APK ve derleme kaydı.
+# Elle çalıştırmak için: GitHub → Actions → "Android APK" → Run workflow
+name: Android APK
+on:
+  push:
+    branches: [main]
+    paths: ["apps/mobile/**", "packages/pricing/**", ".github/workflows/android-apk.yml"]
+  workflow_dispatch:
+    inputs:
+      demo:
+        description: "Önizleme sürümü (sunucusuz, veriler telefonda)"
+        default: "1"
+permissions:
+  contents: write
+concurrency: { group: android-apk, cancel-in-progress: true }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_DEMO: ${{ github.event.inputs.demo || '1' }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL }}
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - name: Bağımlılıklar
+        working-directory: apps/mobile
+        run: npm install --no-audit --no-fund
+      - name: Android projesini oluştur
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install --clean
+      - name: APK derle
+        working-directory: apps/mobile/android
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a 2>&1 | tee $GITHUB_WORKSPACE/build.log
+      - name: APK'yı yayınla
+        if: success()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          N=${{ github.run_number }}
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "Safak-Grup-onizleme-$N.apk"
+          gh release create "onizleme-$N" "Safak-Grup-onizleme-$N.apk" --title "Önizleme sürümü $N" --notes "Şafak Grup Android önizleme sürümü (sunucusuz; veriler yalnızca telefonda tutulur)." --prerelease
+      - name: APK ve kaydı apk-build dalına koy
+        if: always()
+        run: |
+          mkdir -p /tmp/out && cp build.log /tmp/out/ 2>/dev/null || echo "derleme kaydı yok" > /tmp/out/build.log
+          cp Safak-Grup-onizleme-*.apk /tmp/out/ 2>/dev/null || true
+          echo "${{ job.status }} run=${{ github.run_number }} sha=${{ github.sha }}" > /tmp/out/STATUS.txt
+          cd /tmp/out && git init -q -b apk-build && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "APK $GITHUB_RUN_NUMBER"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-build
