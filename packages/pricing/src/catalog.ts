@@ -33,11 +33,20 @@ export const LEVELS: { code: CleaningLevel; label: string }[] = [
   { code: "bos_ev", label: "Boş ev temizliği" },
 ];
 
+/** Hizmetler bölümünde tek başına satılan hizmetler. Fiyatı ek hizmet tablosundaki aynı anahtardan okunur
+ *  (yönetici bir kez yazar: hem ev temizliğine ek, hem tek başına hizmet için geçerli). */
+export const SINGLE_SERVICES: { code: "hali" | "koltuk" | "perde" | "zemin_cilalama"; title: string; unitLabel: string; min: number; max: number; step: number; start: number }[] = [
+  { code: "zemin_cilalama", title: "Zemin Cilalama", unitLabel: "m²", min: 5, max: 5000, step: 5, start: 50 },
+  { code: "hali", title: "Halı Yıkama", unitLabel: "m²", min: 1, max: 1000, step: 1, start: 10 },
+  { code: "koltuk", title: "Koltuk Yıkama", unitLabel: "oturak", min: 1, max: 60, step: 1, start: 7 },
+  { code: "perde", title: "Perde Yıkama", unitLabel: "pencere", min: 1, max: 60, step: 1, start: 4 },
+];
+
 export const EXTRAS: { code: ExtraCode; label: string; unitLabel: string; unit: PriceUnit; sample: number }[] = [
   { code: "koltuk", label: "Koltuk yıkama", unitLabel: "oturak", unit: "TL/adet", sample: 150 },
   { code: "hali", label: "Halı yıkama", unitLabel: "m²", unit: "TL/m²", sample: 60 },
   { code: "yatak", label: "Yatak temizliği", unitLabel: "adet", unit: "TL/adet", sample: 400 },
-  { code: "perde", label: "Perde temizliği", unitLabel: "pencere", unit: "TL/adet", sample: 120 },
+  { code: "perde", label: "Perde yıkama", unitLabel: "pencere", unit: "TL/adet", sample: 120 },
   { code: "firin", label: "Fırın temizliği", unitLabel: "adet", unit: "TL/adet", sample: 250 },
   { code: "buzdolabi", label: "Buzdolabı temizliği", unitLabel: "adet", unit: "TL/adet", sample: 250 },
   { code: "cam", label: "Cam temizliği (detaylı, iç-dış)", unitLabel: "takım", unit: "TL", sample: 200 },
@@ -92,7 +101,7 @@ export const CATALOG: CatalogItem[] = [
   { key: "home.level.bos_ev", group: "Ev – Temizlik seviyesi", label: "Boş ev temizliği", unit: "TL", sample: 400 },
 
   // --- Ek hizmetler
-  ...EXTRAS.map((e) => ({ key: `extra.${e.code}`, group: "Ek hizmetler", label: `${e.label} (${e.unitLabel})`, unit: e.unit, sample: e.sample })),
+  ...EXTRAS.map((e) => ({ key: `extra.${e.code}`, group: "Halı, koltuk, perde, cila ve ek hizmetler", label: `${e.label} (${e.unitLabel})`, unit: e.unit, sample: e.sample })),
 
   // --- Ulaşım bölgeleri (yönetici yeni bölge ekleyebilir: transport.zone.<kod>)
   { key: "transport.zone.merkez", group: "Ulaşım", label: "Merkez ilçeler", unit: "TL", sample: 0 },

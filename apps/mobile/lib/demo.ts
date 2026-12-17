@@ -15,12 +15,14 @@ export interface Account {
   id: string; role: Role; full_name: string; phone: string; username?: string; pass: string; approved: boolean; created_at: string;
   /** Varsayılan şifreyle oluşturulan hesap: ilk girişte değiştirilmesi istenir */
   mustChange?: boolean;
+  email?: string;
   city?: string; district?: string; address?: string;
   /** Uygulama içi bakiye (önizleme: simüle) */
   wallet?: number;
 }
 export type PayMethod = "kart" | "cuzdan";
 export interface Payment { kind: "kapora" | "kalan" | "aktarim" | "iade" | "yukleme"; amount: number; at: string; method?: PayMethod }
+export interface ChatMsg { id: string; staff_id: string; sender_id: string; body: string; kind: "metin" | "gorusme"; created_at: string; read_at?: string }
 export interface DemoDocument { id: string; title: string; url: string; kind: "image" | "pdf"; created_at: string }
 export interface DemoBooking {
   id: string; code: string; customer_id: string; category: string; input: QuoteInput; price_lines: PriceLine[]; total: number; price_published: boolean;
@@ -33,9 +35,10 @@ interface State {
   prices: { key: string; grp: string; label: string; unit: string; amount: number; sort: number }[];
   published: boolean;
   depositPercent: number;
-  company: { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl: string; appStoreUrl: string; minAppVersion: string; latestAppVersion: string };
+  company: { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl: string; appStoreUrl: string; shareUrl?: string; minAppVersion: string; latestAppVersion: string };
   images: { id: string; slot: string; url: string }[];
   documents: DemoDocument[];
+  chat: ChatMsg[];
   /** cüzdan hareketleri */
   walletTx: { account: string; kind: string; amount: number; at: string; note: string }[];
   /** tam ön ödeme varsayılanına bir kez geçildi */
@@ -65,7 +68,8 @@ function fresh(): State {
     fullPay: true,
     documents: [],
     walletTx: [],
-    company: { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" },
+    chat: [],
+    company: { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", shareUrl: "https://claude.ai/artifact/Hz4bEzCxFqe6CmmA4rb1VE", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" },
     images: [],
     bookings: [],
     staffRequests: [],
@@ -88,6 +92,8 @@ async function st(fresh_ = false): Promise<State> {
     state = raw ? { ...f, ...JSON.parse(raw) } : f;
     state!.company = { ...f.company, ...state!.company };
     // Eski kayıtları yeni yapıya taşı
+    state!.chat ??= [];
+    if (state!.company.shareUrl === undefined) state!.company.shareUrl = "https://claude.ai/artifact/Hz4bEzCxFqe6CmmA4rb1VE";
     if (!state!.fullPay) { state!.depositPercent = 100; state!.fullPay = true; }
     for (const b of state!.bookings) {
       b.areas ??= jobAreas(b.input);
@@ -112,7 +118,7 @@ const now = () => new Date().toISOString();
 const todayStr = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
 export class DemoError extends Error { constructor(m: string, public status = 400, public issues?: Record<string, string>) { super(m); } }
 function priceTable(s: State) { return Object.fromEntries(s.prices.map((p) => [p.key, p.amount])); }
-const pub = (a: Account) => ({ id: a.id, role: a.role, full_name: a.full_name, phone: a.phone, city: a.city ?? "", district: a.district ?? "", address: a.address ?? "", username: a.username ?? "", mustChange: Boolean(a.mustChange) });
+const pub = (a: Account) => ({ id: a.id, role: a.role, full_name: a.full_name, phone: a.phone, email: a.email ?? "", city: a.city ?? "", district: a.district ?? "", address: a.address ?? "", username: a.username ?? "", mustChange: Boolean(a.mustChange) });
 export type PublicAccount = ReturnType<typeof pub>;
 
 /** Tarayıcıda geçici blob: adresini kalıcı veri adresine çevirir (sayfa yenilenince kaybolmasın) */
@@ -140,9 +146,9 @@ export async function demoLogin(kind: "musteri" | "personel" | "yonetici", ident
   const idf = identifier.trim().toLocaleLowerCase("tr");
   const a = s.accounts.find((x) =>
     kind === "yonetici" ? x.role === "yonetici" && x.username === idf
-      : kind === "personel" ? (x.role === "personel" || x.role === "ekip_sefi") && x.phone === normalizePhone(idf)
+      : kind === "personel" ? (x.role === "personel" || x.role === "ekip_sefi") && (idf.includes("@") ? x.email === idf : x.phone === normalizePhone(idf))
         : x.role === "musteri" && x.phone === normalizePhone(idf));
-  if (!a || a.pass !== hash(password)) throw new DemoError(kind === "yonetici" ? "Kullanıcı adı veya şifre hatalı." : "Telefon veya şifre hatalı.", 401);
+  if (!a || a.pass !== hash(password)) throw new DemoError(kind === "yonetici" ? "Kullanıcı adı veya şifre hatalı." : kind === "personel" ? "E-posta / telefon veya şifre hatalı." : "Telefon veya şifre hatalı.", 401);
   if (!a.approved) throw new DemoError("Personel kaydınız yönetici onayı bekliyor. Onaylandığında giriş yapabilirsiniz.", 403);
   s.session = a.id; await save();
   return pub(a);
@@ -198,6 +204,20 @@ export async function demoLogout() { const s = await st(); s.session = null; awa
 
 export async function demoStaffAccounts() {
   return (await st()).accounts.filter((a) => a.role === "personel" || a.role === "ekip_sefi").map((a) => ({ ...pub(a), approved: a.approved, created_at: a.created_at }));
+}
+/** Yönetici personeli kendisi ekler: hesap onaylı açılır, geçici şifre ilk girişte değiştirilmeli */
+export async function demoCreateStaff(f: { full_name: string; phone: string; email: string; password: string }) {
+  const s = await st();
+  const email = f.email.trim().toLocaleLowerCase("tr");
+  if (f.full_name.trim().length < 3) throw new DemoError("Ad soyad girin.");
+  if (!isValidTrPhone(f.phone)) throw new DemoError("Geçerli bir cep telefonu girin.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new DemoError("Geçerli bir e-posta girin.");
+  if (f.password.length < 8) throw new DemoError("Geçici şifre en az 8 karakter olmalı.");
+  const phone = normalizePhone(f.phone);
+  if (s.accounts.some((a) => a.phone === phone && a.role !== "musteri")) throw new DemoError("Bu telefonla kayıtlı bir personel var.");
+  if (s.accounts.some((a) => a.email === email)) throw new DemoError("Bu e-posta kullanılıyor.");
+  s.accounts.push({ id: id(), role: "personel", full_name: f.full_name.trim(), phone, email, pass: hash(f.password), approved: true, created_at: now(), mustChange: true });
+  await save();
 }
 export async function demoSetStaffApproved(accId: string, approved: boolean) {
   const s = await st(); const a = s.accounts.find((x) => x.id === accId); if (a) a.approved = approved; await save();
@@ -265,9 +285,10 @@ export async function demoApi(path: string, init: RequestInit = {}): Promise<unk
     case "PUT /api/admin/company": {
       const c = body as State["company"];
       const v = (x: unknown, d: string) => (typeof x === "string" && /^\d+\.\d+\.\d+$/.test(x.trim()) ? x.trim() : d);
+      const anyHttps = (x: unknown) => { try { const u = new URL(String(x ?? "").trim()); return u.protocol === "https:" ? u.toString() : ""; } catch { return ""; } };
       const url = (x: unknown, host: string) => { try { const u = new URL(String(x ?? "").trim()); return u.protocol === "https:" && u.hostname === host ? u.toString() : ""; } catch { return ""; } };
       s.company = { ...s.company, ...c, phones: (c.phones ?? []).filter(Boolean), emails: (c.emails ?? []).filter(Boolean),
-        playStoreUrl: url(c.playStoreUrl, "play.google.com"), appStoreUrl: url(c.appStoreUrl, "apps.apple.com"),
+        playStoreUrl: url(c.playStoreUrl, "play.google.com"), appStoreUrl: url(c.appStoreUrl, "apps.apple.com"), shareUrl: anyHttps(c.shareUrl),
         minAppVersion: v(c.minAppVersion, s.company.minAppVersion ?? "1.0.0"), latestAppVersion: v(c.latestAppVersion, s.company.latestAppVersion ?? "1.0.0") };
       await save(); return s.company;
     }
@@ -302,6 +323,8 @@ export const IMAGE_SLOTS = [
   { slot: "hero", label: "Ana sayfa büyük görsel" }, { slot: "ev-daire-temizligi", label: "Ev ve Daire Temizliği" },
   { slot: "otel-temizligi", label: "Otel Temizliği" }, { slot: "insaat-sonrasi-temizlik", label: "İnşaat Sonrası Temizlik" },
   { slot: "rezidans-site-temizligi", label: "Rezidans ve Site" }, { slot: "ofis-kurumsal-temizlik", label: "Ofis ve Kurumsal" },
+  { slot: "zemin-cilalama", label: "Zemin Cilalama" }, { slot: "hali-yikama", label: "Halı Yıkama" },
+  { slot: "koltuk-yikama", label: "Koltuk Yıkama" }, { slot: "perde-yikama", label: "Perde Yıkama" },
   { slot: "ozel-temizlik-hizmetleri", label: "Özel Temizlik" }, { slot: "personel", label: "Personel Kiralama" }, { slot: "galeri", label: "Galeri / Referans fotoğrafları" },
 ];
 
@@ -439,4 +462,35 @@ export async function demoTopUp(amount: number) {
   u.wallet = (u.wallet ?? 0) + a;
   s.walletTx.unshift({ account: u.id, kind: "yukleme", amount: a, at: now(), note: "Bakiye yükleme (önizleme)" });
   await save(); return u.wallet;
+}
+
+// ------------------------------------------------------------- personel ↔ yönetici sohbeti (önizleme)
+const isMgr = (a: Account) => a.role === "yonetici" || a.role === "ekip_sefi";
+/** Yönetici: her personel için son mesaj ve okunmamış sayısı */
+export async function demoChatThreads() {
+  const u = await me(); const s = await st(true);
+  if (!isMgr(u)) throw new DemoError("Yetkisiz", 403);
+  return s.accounts.filter((a) => (a.role === "personel" || a.role === "ekip_sefi") && a.approved).map((a) => {
+    const m = s.chat.filter((c) => c.staff_id === a.id);
+    return { staff_id: a.id, full_name: a.full_name, phone: a.phone, last: m.at(-1) ?? null, unread: m.filter((c) => c.sender_id === a.id && !c.read_at).length };
+  }).sort((x, y) => (y.last?.created_at ?? "").localeCompare(x.last?.created_at ?? ""));
+}
+export async function demoChatMessages(staffId: string) {
+  const u = await me(); const s = await st(true);
+  if (!isMgr(u) && u.id !== staffId) throw new DemoError("Bu konuşmayı göremezsiniz.", 403);
+  let changed = false;
+  for (const c of s.chat) if (c.staff_id === staffId && c.sender_id !== u.id && !c.read_at && (isMgr(u) ? c.sender_id === staffId : true)) { c.read_at = now(); changed = true; }
+  if (changed) await save();
+  return s.chat.filter((c) => c.staff_id === staffId).map((c) => ({ ...c, sender_name: s.accounts.find((a) => a.id === c.sender_id)?.full_name ?? "" }));
+}
+export async function demoChatSend(staffId: string, body: string, kind: "metin" | "gorusme" = "metin") {
+  const u = await me(); const s = await st(true);
+  if (!isMgr(u) && u.id !== staffId) throw new DemoError("Bu konuşmaya yazamazsınız.", 403);
+  const t = body.trim().slice(0, 2000);
+  if (!t) return;
+  s.chat.push({ id: id(), staff_id: staffId, sender_id: u.id, body: t, kind, created_at: now() }); await save();
+}
+export async function demoChatUnread() {
+  const u = await me(); const s = await st(true);
+  return s.chat.filter((c) => c.sender_id !== u.id && !c.read_at && (isMgr(u) ? c.sender_id === c.staff_id : c.staff_id === u.id)).length;
 }

@@ -36,6 +36,10 @@ export default function Root() {
           <Stack.Screen name="yonetim/rezervasyonlar" options={{ title: "Rezervasyonlar" }} />
           <Stack.Screen name="yonetim/talepler" options={{ title: "Personel Talepleri" }} />
           <Stack.Screen name="hizmet/[code]" options={{ title: "Hizmet Detayları" }} />
+          <Stack.Screen name="sohbet" options={{ title: "Sohbet" }} />
+          <Stack.Screen name="yonetim/sohbetler" options={{ title: "Personel Sohbetleri" }} />
+          <Stack.Screen name="yonetim/sohbet/[id]" options={{ title: "Sohbet" }} />
+          <Stack.Screen name="tekil/[code]" options={{ title: "Hizmet ve Fiyat" }} />
         </Stack>
         </UpdateGate>
         </ConfirmProvider>

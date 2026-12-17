@@ -130,3 +130,21 @@ describe("iş alanları (alan alan fotoğraf)", () => {
     expect(jobAreas({ category: "rezidans", data: { stairsAndElevator: true } })).toContain("Asansörler");
   });
 });
+
+describe("tek başına hizmetler", () => {
+  const prices = { "extra.hali": 60, "extra.zemin_cilalama": 40, "extra.koltuk": 150, "extra.perde": 120 };
+  it("halı yıkama m² fiyatı", () => {
+    const r = calculateQuote({ category: "tekil", data: { service: "hali", quantity: 12 } }, prices, true);
+    expect(r.total).toBe(720); expect(r.issues).toEqual([]);
+  });
+  it("zemin cilalama m² fiyatı", () => {
+    expect(calculateQuote({ category: "tekil", data: { service: "zemin_cilalama", quantity: 80 } }, prices, true).total).toBe(3200);
+  });
+  it("koltuk oturak, perde pencere", () => {
+    expect(calculateQuote({ category: "tekil", data: { service: "koltuk", quantity: 7 } }, prices, true).total).toBe(1050);
+    expect(calculateQuote({ category: "tekil", data: { service: "perde", quantity: 4 } }, prices, true).total).toBe(480);
+  });
+  it("miktar sınır dışıysa uyarı", () => {
+    expect(calculateQuote({ category: "tekil", data: { service: "hali", quantity: 0 } }, prices, true).issues.length).toBe(1);
+  });
+});

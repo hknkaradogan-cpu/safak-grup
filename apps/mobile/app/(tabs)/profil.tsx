@@ -5,6 +5,7 @@ import { Linking, ScrollView, Text, View } from "react-native";
 import { useConfirm } from "@/components/confirm";
 import { FadeIn } from "@/components/fx";
 import { Badge, Btn, Card, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
+import { customerInvite, sendVia } from "@/lib/share";
 import { resetDemo } from "@/lib/demo";
 import { useApp } from "@/lib/store";
 import { DEMO } from "@/lib/supabase";
@@ -72,6 +73,14 @@ export default function Profile() {
       </FadeIn>
       {DEMO && <Btn kind="danger" icon="refresh" title="Önizleme verilerini sıfırla" onPress={async () => { if (await ask("Sıfırla", "Bu cihazdaki önizleme verileri silinsin mi?", { ok: "Sıfırla", destructive: true })) { await resetDemo(); await signOut(); reloadConfig(); } }} />}
       <Text style={{ marginTop: 12, color: C.muted, fontSize: 12, textAlign: "center" }}>Sürüm 1.1.0{DEMO ? " · önizleme" : ""}</Text>
+      <Card style={{ backgroundColor: "#fff8e1" }}>
+        <H icon="share-social">Uygulamayı paylaş</H>
+        <Muted>Arkadaşınıza gönderin: açtığı sayfadan Android, iPhone veya web'i seçsin.</Muted>
+        <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+          <Btn kind="gold" icon="logo-whatsapp" title="WhatsApp" onPress={() => sendVia("whatsapp", customerInvite(config?.company))} style={{ flex: 1 }} />
+          <Btn icon="share-social" title="Paylaş" onPress={() => sendVia("share", customerInvite(config?.company))} style={{ flex: 1 }} />
+        </View>
+      </Card>
     </ScrollView>
   );
 }

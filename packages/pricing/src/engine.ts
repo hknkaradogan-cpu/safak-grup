@@ -2,7 +2,7 @@
 // Formül: Temel fiyat + metrekare farkı + ilave alanlar + ek hizmetler + ulaşım ücreti
 // Bütün tutarlar yönetici panelindeki fiyat tablosundan (PriceTable) okunur.
 
-import { EXTRAS } from "./catalog";
+import { EXTRAS, SINGLE_SERVICES } from "./catalog";
 import type {
   ConstructionInput,
   HomeInput,
@@ -14,6 +14,7 @@ import type {
   QuoteResult,
   ResidenceSiteInput,
   ServiceCategory,
+  SingleInput,
   ValidationIssue,
 } from "./types";
 
@@ -257,6 +258,12 @@ export function validate(input: QuoteInput): ValidationIssue[] {
       return validateOffice(input.data);
     case "ozel":
       return input.data.kind ? [] : [{ field: "kind", message: "Alan türünü seçin (fabrika, AVM, hastane...)." }];
+    case "tekil": {
+      const s = SINGLE_SERVICES.find((x) => x.code === input.data.service);
+      if (!s) return [{ field: "service", message: "Hizmeti seçin." }];
+      const q = n(input.data.quantity);
+      return q >= s.min && q <= s.max ? [] : [{ field: "quantity", message: `${s.unitLabel} miktarını ${s.min}–${s.max} arasında girin.` }];
+    }
   }
 }
 
@@ -287,6 +294,10 @@ export function calculateQuote(input: QuoteInput, prices: PriceTable, published:
       break;
     case "ozel":
       break;
+    case "tekil":
+      quoteSingle(c, input.data);
+      addTransport(c, input.data.transportZone);
+      break;
   }
   return {
     category,
@@ -301,4 +312,14 @@ export function calculateQuote(input: QuoteInput, prices: PriceTable, published:
 
 export function formatTL(amount: number): string {
   return `${amount.toLocaleString("tr-TR")} TL`;
+}
+
+// ---------------------------------------------------------------- Tek başına hizmet (halı, koltuk, perde, cila)
+function quoteSingle(c: Calc, d: SingleInput) {
+  const s = SINGLE_SERVICES.find((x) => x.code === d.service);
+  const e = EXTRAS.find((x) => x.code === d.service);
+  const q = n(d.quantity);
+  if (!s || !e || !q) return;
+  const unit = c.price(`extra.${e.code}`);
+  c.add(`extra.${e.code}`, `${s.title}: ${tl(q)} ${s.unitLabel} × ${tl(unit)} TL`, q * unit);
 }

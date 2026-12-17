@@ -1,11 +1,11 @@
 // Personel uygulaması: günlük görevler, adres, işe başladım / tamamlandı, fotoğraf, geçmiş, izin
 import { useCallback, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Linking, Platform, RefreshControl, ScrollView, Text, View } from "react-native";
 import { FadeIn } from "@/components/fx";
 import { Badge, Btn, Card, Chips, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
-import { addJobPhoto, myLeaves, requestLeave, staffSetStatus, staffTasks, type BookingView } from "@/lib/data";
+import { addJobPhoto, myLeaves, requestLeave, staffSetStatus, staffTasks, type BookingView, chatUnread } from "@/lib/data";
 import { CATEGORY_LABEL, STATUS_LABEL, fmtDay } from "@/lib/labels";
 import { useApp } from "@/lib/store";
 import { useConfirm } from "@/components/confirm";
@@ -24,6 +24,8 @@ export default function StaffHome() {
   const [leave, setLeave] = useState({ start: "", end: "", reason: "" });
   const [leaves, setLeaves] = useState<{ id: string | number; start_date: string; end_date: string; status: string }[]>([]);
   const [msg, setMsg] = useState("");
+  const [unread, setUnread] = useState(0);
+  useFocusEffect(useCallback(() => { if (userId) chatUnread(userId, false).then(setUnread).catch(() => {}); }, [userId]));
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -68,6 +70,9 @@ export default function StaffHome() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
       {DEMO && <DemoBanner />}
+      <Btn kind="gold" icon="chatbubbles" title={unread ? `Yönetici ile sohbet (${unread} yeni)` : "Yönetici ile sohbet"} onPress={() => router.push("/sohbet")} style={{ marginBottom: 10 }} />
+      {profile?.mustChange ? <Notice kind="warn">Yöneticinin verdiği geçici şifreyi kullanıyorsunuz. Lütfen şimdi değiştirin.</Notice> : null}
+      {profile?.mustChange ? <Btn kind="outline" icon="key" title="Şifremi değiştir" onPress={() => router.push("/yonetim/hesap")} style={{ marginBottom: 10 }} /> : null}
       <Chips options={[{ code: "bugun", label: "Bugün", icon: "today" }, { code: "yaklasan", label: "Yaklaşan", icon: "calendar" }, { code: "gecmis", label: "Geçmiş", icon: "time" }, { code: "izin", label: "İzin", icon: "airplane" }]} value={tab} onChange={setTab} />
       {tab === "izin" ? (
         <Card>

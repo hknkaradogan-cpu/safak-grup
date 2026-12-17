@@ -27,6 +27,10 @@ export function jobAreas(q: QuoteInput | null | undefined): string[] {
     case "insaat": return ["İç alanlar", "Islak hacimler", ...(n(d.windowCount) ? ["Camlar ve doğramalar"] : []), ...(n(d.facadeM2) ? ["Cephe"] : [])];
     case "rezidans": return ["Giriş ve lobi", ...(d.stairsAndElevator ? ["Merdivenler", "Asansörler"] : []), ...(n(d.commonAreaM2) ? ["Ortak alanlar"] : []), "Çevre"];
     case "ofis": return ["Çalışma alanları", "Toplantı odaları", "Mutfak", "Tuvaletler"];
+    case "tekil": {
+      const lbl: Record<string, string> = { hali: "Halılar", koltuk: "Koltuklar", perde: "Perdeler", zemin_cilalama: "Cilalanan zemin" };
+      return [lbl[String(d.service)] ?? "Genel alan"];
+    }
     default: return ["Genel alan"];
   }
 }

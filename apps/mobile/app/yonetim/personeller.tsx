@@ -3,8 +3,10 @@ import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { Linking, ScrollView, Text, View } from "react-native";
 import { FadeIn } from "@/components/fx";
-import { Badge, Btn, Card, DemoBanner, H, Muted } from "@/components/ui";
-import { allLeaves, listStaff, setLeave, setStaffApproved, type StaffAccount } from "@/lib/data";
+import { Badge, Btn, Card, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
+import { allLeaves, createStaff, listStaff, setLeave, setStaffApproved, type StaffAccount } from "@/lib/data";
+import { sendVia, staffInvite } from "@/lib/share";
+import { useApp } from "@/lib/store";
 import { DEMO } from "@/lib/supabase";
 import { C } from "@/lib/theme";
 
@@ -17,6 +19,7 @@ export default function StaffAdmin() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       {DEMO && <DemoBanner />}
+      <AddStaff onDone={load} />
       <Card>
         <H icon="person-add">Onay bekleyen kayıtlar ({pending.length})</H>
         {pending.length === 0 && <Muted>Onay bekleyen personel kaydı yok.</Muted>}
@@ -56,5 +59,62 @@ export default function StaffAdmin() {
         ))}
       </Card>
     </ScrollView>
+  );
+}
+
+/** Geçici şifre: karışmayan harf ve rakamlarla 10 karakter */
+function tempPassword() {
+  const abc = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const b = new Uint8Array(10);
+  (globalThis.crypto?.getRandomValues ? globalThis.crypto.getRandomValues(b) : b.forEach((_, i) => (b[i] = Math.floor(Math.random() * 256))));
+  return Array.from(b, (x) => abc[x % abc.length]).join("");
+}
+
+function AddStaff({ onDone }: { onDone: () => void }) {
+  const { config } = useApp();
+  const empty = { full_name: "", phone: "", email: "", password: "" };
+  const [f, setF] = useState(empty);
+  const [sent, setSent] = useState<typeof empty | null>(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof empty) => (v: string) => setF((o) => ({ ...o, [k]: v }));
+
+  async function create() {
+    setBusy(true); setErr("");
+    try { await createStaff(f); setSent(f); setF(empty); onDone(); }
+    catch (e) { setErr((e as Error).message); }
+    setBusy(false);
+  }
+
+  if (sent) {
+    const text = staffInvite(config?.company, sent);
+    return (
+      <Card style={{ borderWidth: 2, borderColor: C.gold }}>
+        <H icon="paper-plane">Uygulamayı {sent.full_name} kişisine gönderin</H>
+        <Muted>Hesap açıldı. Aşağıdaki mesajı personelin telefonuna veya e-postasına gönderin.</Muted>
+        <View style={{ backgroundColor: "#f6f8fc", borderRadius: 12, padding: 12, marginVertical: 10 }}><Text style={{ color: C.ink, lineHeight: 21 }}>{text}</Text></View>
+        <View style={{ gap: 8 }}>
+          <Btn kind="gold" icon="logo-whatsapp" title="WhatsApp ile gönder" onPress={() => sendVia("whatsapp", text, sent)} />
+          <Btn icon="chatbubble" title="SMS ile gönder" onPress={() => sendVia("sms", text, sent)} />
+          <Btn kind="outline" icon="mail" title="E-posta ile gönder" onPress={() => sendVia("email", text, sent)} />
+          <Btn kind="outline" icon="share-social" title="Başka uygulamayla paylaş" onPress={() => sendVia("share", text)} />
+          <Btn kind="outline" icon="checkmark" title="Tamam" onPress={() => setSent(null)} />
+        </View>
+        <Notice kind="info">Personel ilk girişte geçici şifresini değiştirmeli. Personel uygulamada sadece kendine atanan işleri görür.</Notice>
+      </Card>
+    );
+  }
+  return (
+    <Card>
+      <H icon="person-add">Personel ekle ve uygulamayı gönder</H>
+      <Muted>Hesabı siz açarsınız; personel kayıt olmadan, gönderdiğiniz e-posta ve şifreyle giriş yapar.</Muted>
+      <Field label="Ad soyad" value={f.full_name} onChangeText={set("full_name")} placeholder="Ayşe Kaya" />
+      <Field label="Cep telefonu" keyboardType="phone-pad" value={f.phone} onChangeText={set("phone")} placeholder="05xx xxx xx xx" />
+      <Field label="E-posta (giriş için)" keyboardType="email-address" autoCapitalize="none" value={f.email} onChangeText={set("email")} placeholder="ayse@ornek.com" />
+      <Field label="Geçici şifre" autoCapitalize="none" value={f.password} onChangeText={set("password")} placeholder="en az 8 karakter" />
+      <Btn kind="outline" icon="key" title="Şifre üret" onPress={() => set("password")(tempPassword())} style={{ marginBottom: 8 }} />
+      {err ? <Notice kind="err">{err}</Notice> : null}
+      <Btn kind="gold" icon="person-add" title="Hesabı aç" onPress={create} loading={busy} />
+    </Card>
   );
 }

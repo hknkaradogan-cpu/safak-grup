@@ -7,7 +7,9 @@ import { FadeIn, Twinkle } from "@/components/fx";
 import { DemoBanner, Notice, PressScale, type IconName } from "@/components/ui";
 import { imageFor, uploadedImage } from "@/lib/api";
 import { UpdateBanner } from "@/components/UpdateGate";
-import { SERVICES } from "@/lib/services";
+import { SERVICES, SINGLES } from "@/lib/services";
+import { customerInvite, sendVia } from "@/lib/share";
+import { formatTL } from "@safak/pricing";
 import { useApp } from "@/lib/store";
 import { DEMO } from "@/lib/supabase";
 import { C } from "@/lib/theme";
@@ -66,6 +68,7 @@ export default function Home() {
           <FadeIn delay={340}><Big icon="calendar" title="Randevu Oluştur" onPress={() => router.push("/fiyat")} /></FadeIn>
           <FadeIn delay={410}><Big icon="people" title="Personel Talebi" onPress={() => router.push("/personel-talebi")} /></FadeIn>
           <FadeIn delay={450}><Big icon="ribbon" title="Belgelerimiz" sub="Ruhsat · Sertifika · Referans" onPress={() => router.push("/belgeler")} /></FadeIn>
+          <FadeIn delay={480}><Big icon="share-social" title="Uygulamayı paylaş" sub="Android · iPhone · Web" onPress={() => sendVia("share", customerInvite(config?.company))} /></FadeIn>
           {profile?.role === "yonetici" && <FadeIn delay={480}><Big icon="settings" title="Yönetim" sub="Fiyat · Fotoğraf · Rezervasyon" onPress={() => router.push("/yonetim")} /></FadeIn>}
           {isStaff && <FadeIn delay={520}><Big icon="briefcase" title="Görevlerim" sub="Personel paneli" onPress={() => router.push("/personel")} /></FadeIn>}
         </View>
@@ -89,6 +92,22 @@ export default function Home() {
             );
           })}
         </ScrollView>
+      </FadeIn>
+
+      <FadeIn delay={340}>
+        <Text style={{ fontSize: 20, fontWeight: "900", color: C.navy800, marginTop: 22, marginBottom: 10, paddingHorizontal: 20 }}>Halı · Koltuk · Perde · Cila</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10, paddingHorizontal: 20 }}>
+          {SINGLES.map((s) => (
+            <View key={s.code} style={{ width: "48.5%" }}>
+            <PressScale label={s.title} onPress={() => router.push({ pathname: "/tekil/[code]", params: { code: s.code } })}
+              style={{ backgroundColor: C.white, borderRadius: 16, padding: 12, gap: 6, shadowColor: C.navy900, shadowOpacity: 0.08, shadowRadius: 8, elevation: 2 }}>
+              <Ionicons name={s.icon} size={24} color={C.goldDark} />
+              <Text style={{ fontWeight: "800", color: C.navy800 }}>{s.title}</Text>
+              <Text style={{ color: C.muted, fontSize: 13 }}>{config?.prices[`extra.${s.code}`] !== undefined ? `${formatTL(config.prices[`extra.${s.code}`])} / ${s.unitLabel}` : "Fiyat yakında"}</Text>
+            </PressScale>
+            </View>
+          ))}
+        </View>
       </FadeIn>
 
       <FadeIn delay={380} style={{ marginHorizontal: 20, marginTop: 22, backgroundColor: C.white, borderRadius: 18, padding: 18 }}>

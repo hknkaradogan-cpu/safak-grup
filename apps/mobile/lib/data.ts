@@ -1,3 +1,4 @@
+import { SINGLES } from "./services";
 // Ekranların kullandığı tek veri katmanı.
 // Gerçek sürüm: Supabase + web API (yetkiler veritabanında). Önizleme sürümü: lib/demo.ts (cihaz içi).
 import type { PriceLine } from "@safak/pricing";
@@ -16,7 +17,9 @@ export interface BookingView {
 
 function detailsOf(input: unknown): string | undefined {
   const d = (input as { data?: Record<string, unknown> })?.data;
-  return typeof d?.roomType === "string" ? `${d.roomType} · ${d.squareMeters ?? "?"} m²` : undefined;
+  if (typeof d?.roomType === "string") return `${d.roomType} · ${d.squareMeters ?? "?"} m²`;
+  if (typeof d?.service === "string") { const s = SINGLES.find((x) => x.code === d.service); return s ? `${s.title} · ${d.quantity} ${s.unitLabel}` : undefined; }
+  return undefined;
 }
 
 const SEL = "id, code, category, total, price_published, day, status, address, district, city, phone, note, price_lines, input, deposit_amount, deposit_percent, paid_amount, payment_state, customer_approved_at, areas, time_slots(label), booking_events(status, note, created_at), booking_photos(kind, area, storage_path), booking_assignments(staff_id), payments(kind, amount, created_at)";
@@ -157,6 +160,11 @@ export async function listStaff(includePending = false): Promise<StaffAccount[]>
   const { data } = await supabase.from("profiles").select("id, full_name, phone, role, created_at").in("role", roles).order("full_name");
   return (data ?? []).map((p: { id: string; full_name: string | null; phone: string | null; role: string; created_at: string }) => ({ id: p.id, full_name: p.full_name, phone: p.phone ?? "", approved: p.role !== "personel_aday", created_at: p.created_at }));
 }
+/** Yönetici personel hesabı açar (e-posta + geçici şifre). Gerçek sürümde sunucu (service_role) açar. */
+export async function createStaff(f: { full_name: string; phone: string; email: string; password: string }) {
+  if (DEMO) return demo.demoCreateStaff(f);
+  await api("/api/admin/staff", { method: "POST", body: JSON.stringify(f) });
+}
 export async function setStaffApproved(id: string, approved: boolean) {
   if (DEMO) return demo.demoSetStaffApproved(id, approved);
   const { error } = await supabase.from("profiles").update({ role: approved ? "personel" : "personel_aday" }).eq("id", id);
@@ -218,4 +226,46 @@ export async function uploadDocument(title: string, asset: { uri: string; mimeTy
 }
 export async function deleteDocument(id: string): Promise<SiteDocument[]> {
   return (await api<{ documents: SiteDocument[] }>(`/api/admin/documents?id=${encodeURIComponent(id)}`, { method: "DELETE" })).documents;
+}
+
+// ------------------------------------------------------------------ sohbet (personel ↔ yönetici)
+export interface ChatMessage { id: string; staff_id: string; sender_id: string; sender_name?: string; body: string; kind: "metin" | "gorusme"; created_at: string; read_at?: string | null }
+export interface ChatThread { staff_id: string; full_name: string; phone: string; last: ChatMessage | null; unread: number }
+
+export async function chatThreads(): Promise<ChatThread[]> {
+  if (DEMO) return demo.demoChatThreads();
+  const [{ data: staff }, { data: msgs }] = await Promise.all([
+    supabase.from("profiles").select("id, full_name, phone").in("role", ["personel", "ekip_sefi"]),
+    supabase.from("chat_messages").select("id, staff_id, sender_id, body, kind, created_at, read_at").order("created_at").limit(2000),
+  ]);
+  const all = (msgs ?? []) as ChatMessage[];
+  return (staff ?? []).map((p: { id: string; full_name: string | null; phone: string | null }) => {
+    const m = all.filter((c) => c.staff_id === p.id);
+    return { staff_id: p.id, full_name: p.full_name ?? "", phone: p.phone ?? "", last: m.at(-1) ?? null, unread: m.filter((c) => c.sender_id === p.id && !c.read_at).length };
+  }).sort((x, y) => (y.last?.created_at ?? "").localeCompare(x.last?.created_at ?? ""));
+}
+export async function chatMessages(staffId: string, me: string): Promise<ChatMessage[]> {
+  if (DEMO) return demo.demoChatMessages(staffId);
+  const { data, error } = await supabase.from("chat_messages").select("id, staff_id, sender_id, body, kind, created_at, read_at, profiles!chat_messages_sender_id_fkey(full_name)").eq("staff_id", staffId).order("created_at").limit(500);
+  if (error) throw new Error(error.message);
+  await supabase.from("chat_messages").update({ read_at: new Date().toISOString() }).eq("staff_id", staffId).neq("sender_id", me).is("read_at", null);
+  return (data ?? []).map((r: Record<string, any>) => ({ ...r, id: String(r.id), sender_name: r.profiles?.full_name ?? "" }) as ChatMessage); // eslint-disable-line @typescript-eslint/no-explicit-any
+}
+export async function sendChat(staffId: string, me: string, body: string, kind: "metin" | "gorusme" = "metin") {
+  if (DEMO) return demo.demoChatSend(staffId, body, kind);
+  const { error } = await supabase.from("chat_messages").insert({ staff_id: staffId, sender_id: me, body: body.trim().slice(0, 2000), kind });
+  if (error) throw new Error(error.message);
+}
+export async function chatUnread(me: string, manager: boolean): Promise<number> {
+  if (DEMO) return demo.demoChatUnread();
+  let q = supabase.from("chat_messages").select("id", { count: "exact", head: true }).is("read_at", null).neq("sender_id", me);
+  if (!manager) q = q.eq("staff_id", me);
+  const { count } = await q;
+  return count ?? 0;
+}
+/** Yeni mesaj gelince çağırır. Gerçek sürüm: Supabase canlı bağlantı; önizleme: 2,5 sn'de bir kontrol */
+export function watchChat(staffId: string | null, cb: () => void): () => void {
+  if (DEMO) { const t = setInterval(cb, 2500); return () => clearInterval(t); }
+  const ch = supabase.channel(`sohbet-${staffId ?? "hepsi"}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", ...(staffId ? { filter: `staff_id=eq.${staffId}` } : {}) }, cb).subscribe();
+  return () => { supabase.removeChannel(ch); };
 }

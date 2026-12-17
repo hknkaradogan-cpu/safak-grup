@@ -87,7 +87,16 @@ export interface OfficeInput {
   transportZone?: string;
 }
 
-export type ServiceCategory = "ev" | "otel" | "insaat" | "rezidans" | "ofis" | "ozel";
+export type ServiceCategory = "ev" | "otel" | "insaat" | "rezidans" | "ofis" | "ozel" | "tekil";
+
+/** Tek başına alınabilen hizmetler (Hizmetler bölümünde ayrı ayrı fiyatlanır) */
+export type SingleServiceCode = "hali" | "koltuk" | "perde" | "zemin_cilalama";
+export interface SingleInput {
+  service?: SingleServiceCode;
+  /** m² (halı, cila) veya adet (koltuk oturak, perde pencere) */
+  quantity?: number;
+  transportZone?: string;
+}
 
 export type QuoteInput =
   | { category: "ev"; data: HomeInput }
@@ -95,7 +104,8 @@ export type QuoteInput =
   | { category: "insaat"; data: ConstructionInput }
   | { category: "rezidans"; data: ResidenceSiteInput }
   | { category: "ofis"; data: OfficeInput }
-  | { category: "ozel"; data: { kind?: string; squareMeters?: number; note?: string } };
+  | { category: "ozel"; data: { kind?: string; squareMeters?: number; note?: string } }
+  | { category: "tekil"; data: SingleInput };
 
 /** Yönetici panelinden gelen fiyat tablosu: anahtar → TL tutarı (veya yüzde) */
 export type PriceTable = Record<string, number>;

@@ -52,6 +52,10 @@ jobs:
           N=${{ github.run_number }}
           cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "Safak-Grup-onizleme-$N.apk"
           gh release create "onizleme-$N" "Safak-Grup-onizleme-$N.apk" --title "Önizleme sürümü $N" --notes "Şafak Grup Android önizleme sürümü (sunucusuz; veriler yalnızca telefonda tutulur)." --prerelease
+          # Sabit bağlantı (paylaş sayfası hep bunu açar): .../releases/download/android-son/Safak-Grup.apk
+          cp "Safak-Grup-onizleme-$N.apk" Safak-Grup.apk
+          gh release view android-son >/dev/null 2>&1 || gh release create android-son --title "Android – son sürüm" --notes "Her derlemede güncellenen sabit indirme bağlantısı." --prerelease
+          gh release upload android-son Safak-Grup.apk --clobber
       - name: APK ve kaydı apk-build dalına koy
         if: always()
         run: |

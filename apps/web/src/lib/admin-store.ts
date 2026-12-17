@@ -15,7 +15,7 @@ export interface PriceRow { key: string; grp: string; label: string; unit: strin
 export interface Company {
   name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string;
   /** Mağaza bağlantıları: boşsa sitede "Yakında" görünür */
-  playStoreUrl: string; appStoreUrl: string;
+  playStoreUrl: string; appStoreUrl: string; shareUrl: string;
   /** Bu sürümden eski uygulamalar açılışta güncelleme ister (zorunlu güncelleme) */
   minAppVersion: string; latestAppVersion: string;
 }
@@ -32,11 +32,15 @@ export const IMAGE_SLOTS: { slot: string; label: string }[] = [
   { slot: "rezidans-site-temizligi", label: "Rezidans ve Site" },
   { slot: "ofis-kurumsal-temizlik", label: "Ofis ve Kurumsal" },
   { slot: "ozel-temizlik-hizmetleri", label: "Özel Temizlik" },
+  { slot: "zemin-cilalama", label: "Zemin Cilalama" },
+  { slot: "hali-yikama", label: "Halı Yıkama" },
+  { slot: "koltuk-yikama", label: "Koltuk Yıkama" },
+  { slot: "perde-yikama", label: "Perde Yıkama" },
   { slot: "personel", label: "Personel Kiralama" },
   { slot: "galeri", label: "Galeri / Referans fotoğrafları" },
 ];
 
-export const EMPTY_COMPANY: Company = { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" };
+export const EMPTY_COMPANY: Company = { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", shareUrl: "", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" };
 
 const ver = (v: unknown, d: string) => (typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v.trim()) ? v.trim() : d);
 /** Yalnızca resmi mağaza adreslerine izin ver */
@@ -60,6 +64,7 @@ export function normalizeCompany(v: Record<string, unknown> | null | undefined):
     city: String(o.city ?? ""),
     playStoreUrl: safeUrl(o.playStoreUrl, ["play.google.com"]),
     appStoreUrl: safeUrl(o.appStoreUrl, ["apps.apple.com"]),
+    shareUrl: (() => { try { const u = new URL(String(o.shareUrl ?? "").trim()); return u.protocol === "https:" ? u.toString() : ""; } catch { return ""; } })(),
     minAppVersion: ver(o.minAppVersion, "1.0.0"),
     latestAppVersion: ver(o.latestAppVersion, "1.0.0"),
   };

@@ -210,4 +210,18 @@ test("şema, seed ve roller", async () => {
   // İzin talebi: personel oluşturur, müşteri oluşturamaz
   await as(db, "authenticated", U.staff, () => db.query(`insert into public.leave_requests (start_date, end_date) values (current_date, current_date)`));
   await assert.rejects(as(db, "authenticated", U.cust, () => db.query(`insert into public.leave_requests (start_date, end_date) values (current_date, current_date)`)));
+
+  // Test kurulumu tüm tablolara toptan yetki verdiği için sohbet kısıtını yeniden uygula (Supabase'de migration bunu yapar)
+  await db.exec(`revoke update on public.chat_messages from authenticated, anon; grant update (read_at) on public.chat_messages to authenticated;`);
+  // Sohbet: personel kendi konuşmasına yazar, yönetici cevaplar, müşteri göremez/yazamaz, mesaj metni değiştirilemez
+  await as(db, "authenticated", U.staff, () => db.query(`insert into public.chat_messages (staff_id, sender_id, body) values ($1, $1, 'Merhaba, adrese vardım')`, [U.staff]));
+  await as(db, "authenticated", U.admin, () => db.query(`insert into public.chat_messages (staff_id, sender_id, body) values ($1, $2, 'Tamam, kolay gelsin')`, [U.staff, U.admin]));
+  assert.equal((await as(db, "authenticated", U.staff, () => db.query(`select count(*)::int n from public.chat_messages`))).rows[0].n, 2);
+  assert.equal((await as(db, "authenticated", U.cust, () => db.query(`select count(*)::int n from public.chat_messages`))).rows[0].n, 0);
+  await assert.rejects(as(db, "authenticated", U.cust, () => db.query(`insert into public.chat_messages (staff_id, sender_id, body) values ($1, $2, 'x')`, [U.staff, U.cust])));
+  await assert.rejects(as(db, "authenticated", U.staff, () => db.query(`insert into public.chat_messages (staff_id, sender_id, body) values ($1, $1, 'x')`, [U.cust])));
+  await assert.rejects(as(db, "authenticated", U.staff, () => db.query(`update public.chat_messages set body = 'değişti'`)));
+  await as(db, "authenticated", U.staff, () => db.query(`update public.chat_messages set read_at = now() where sender_id <> $1`, [U.staff]));
+  // Tek hizmet kategorisi kabul edilir
+  await db.query(`update public.bookings set category = 'tekil' where id = (select id from public.bookings limit 1)`);
 });

@@ -45,7 +45,7 @@ export interface AppConfig {
   depositPercent?: number;
   error?: string;
 }
-export interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl?: string; appStoreUrl?: string; minAppVersion?: string; latestAppVersion?: string }
+export interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl?: string; appStoreUrl?: string; shareUrl?: string; minAppVersion?: string; latestAppVersion?: string }
 export interface SiteImage { id: string; slot: string; url: string; caption?: string }
 /** Göreli adresleri (önizleme modu) tam adrese çevirir */
 export const absUrl = (u: string) => (/^(https?|file|content|blob|data|ph):/.test(u) ? u : `${API_URL}${u}`);
