@@ -1,0 +1,37 @@
+import type { Metadata } from "next";
+import { PageHead } from "@/components/PageHead";
+import { isConfigured, supabaseServer } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Referanslarımız ve Müşteri Yorumları – Şafak Grup", description: "Şafak Grup Temizlik müşterilerinin gerçek değerlendirmeleri.", alternates: { canonical: "/referanslar" } };
+
+export default async function References() {
+  let reviews: { id: number; rating: number; comment: string | null; display_name: string | null; created_at: string }[] = [];
+  if (isConfigured) {
+    const sb = await supabaseServer();
+    const { data } = await sb.from("reviews").select("id, rating, comment, display_name, created_at").eq("approved", true).order("created_at", { ascending: false }).limit(30);
+    reviews = data ?? [];
+  }
+  return (
+    <>
+      <PageHead title="Referanslarımız" lead="Yalnızca hizmet almış müşterilerimizin onaylanmış yorumları yayınlanır." crumbs={[{ href: "/referanslar", label: "Referanslar" }]} />
+      <section className="section">
+        <div className="container">
+          {reviews.length === 0 ? (
+            <div className="card center"><p className="muted" style={{ margin: 0 }}>Henüz yayınlanmış müşteri yorumu yok. İlk yorumlar hizmetlerimiz tamamlandıkça burada yer alacak.</p></div>
+          ) : (
+            <div className="grid grid-3">
+              {reviews.map((r) => (
+                <figure key={r.id} className="card" style={{ margin: 0 }}>
+                  <div aria-label={`${r.rating} yıldız`} style={{ color: "var(--gold-600)" }}>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</div>
+                  {r.comment && <blockquote style={{ margin: "8px 0" }}>{r.comment}</blockquote>}
+                  <figcaption className="muted">{r.display_name ?? "Şafak Grup müşterisi"}</figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}
