@@ -12,10 +12,17 @@ import { getRequestUser, isConfigured, supabaseAdmin } from "./supabase/server";
 export const DEMO = !isConfigured && process.env.NODE_ENV !== "production";
 
 export interface PriceRow { key: string; grp: string; label: string; unit: string; amount: number; sort: number }
-export interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string }
+export interface Company {
+  name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string;
+  /** Mağaza bağlantıları: boşsa sitede "Yakında" görünür */
+  playStoreUrl: string; appStoreUrl: string;
+  /** Bu sürümden eski uygulamalar açılışta güncelleme ister (zorunlu güncelleme) */
+  minAppVersion: string; latestAppVersion: string;
+}
 export interface SiteImage { id: string; slot: string; url: string; caption?: string; path?: string }
 
 export const IMAGE_SLOTS: { slot: string; label: string }[] = [
+  { slot: "arka-plan", label: "Arka plan (ana sayfa üst bölüm)" },
   { slot: "hero", label: "Ana sayfa büyük görsel" },
   { slot: "ev-daire-temizligi", label: "Ev ve Daire Temizliği" },
   { slot: "otel-temizligi", label: "Otel Temizliği" },
@@ -27,7 +34,14 @@ export const IMAGE_SLOTS: { slot: string; label: string }[] = [
   { slot: "galeri", label: "Galeri / Referans fotoğrafları" },
 ];
 
-export const EMPTY_COMPANY: Company = { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "" };
+export const EMPTY_COMPANY: Company = { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" };
+
+const ver = (v: unknown, d: string) => (typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v.trim()) ? v.trim() : d);
+/** Yalnızca resmi mağaza adreslerine izin ver */
+function safeUrl(v: unknown, hosts: string[]): string {
+  if (typeof v !== "string" || !v.trim()) return "";
+  try { const u = new URL(v.trim()); return u.protocol === "https:" && hosts.includes(u.hostname) ? u.toString() : ""; } catch { return ""; }
+}
 
 /** Eski biçimi ({phone, email}) yeni biçime ({phones[], emails[]}) çevirir */
 export function normalizeCompany(v: Record<string, unknown> | null | undefined): Company {
@@ -42,6 +56,10 @@ export function normalizeCompany(v: Record<string, unknown> | null | undefined):
     whatsapp: String(o.whatsapp ?? ""),
     address: String(o.address ?? ""),
     city: String(o.city ?? ""),
+    playStoreUrl: safeUrl(o.playStoreUrl, ["play.google.com"]),
+    appStoreUrl: safeUrl(o.appStoreUrl, ["apps.apple.com"]),
+    minAppVersion: ver(o.minAppVersion, "1.0.0"),
+    latestAppVersion: ver(o.latestAppVersion, "1.0.0"),
   };
 }
 

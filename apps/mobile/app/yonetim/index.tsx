@@ -24,11 +24,13 @@ export default function AdminHome() {
     { href: "/yonetim/talepler", icon: "people", title: "Personel talepleri", sub: "İşletmelerden gelen talepler", badge: counts.requests },
     { href: "/yonetim/fiyatlar", icon: "pricetags", title: "Fiyatları düzenle", sub: "Tüm fiyatları kendiniz yazın, kaydedin" },
     { href: "/yonetim/fotograflar", icon: "images", title: "Fotoğraflar", sub: "Ana sayfa, hizmetler ve galeri" },
-    { href: "/yonetim/bilgiler", icon: "call", title: "İletişim bilgileri", sub: "Site adı, telefonlar, e-postalar, adres" },
+    { href: "/yonetim/bilgiler", icon: "call", title: "İletişim ve uygulama", sub: "Site adı, telefonlar, e-postalar, mağaza linkleri" },
+    { href: "/yonetim/hesap", icon: "key", title: "Hesabım", sub: "Kullanıcı adı ve şifre" },
   ] as const;
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       {DEMO && <DemoBanner />}
+      {profile.mustChange && <Notice kind="warn">Varsayılan yönetici şifresini kullanıyorsunuz. "Hesabım" bölümünden değiştirin.</Notice>}
       {config && <Notice kind={config.published ? "ok" : "warn"}>{config.published ? "Tarife yayında: müşteriler kesin fiyat görüyor." : "Tarife taslak: müşteriler fiyatı 'tahmini' görüyor."}</Notice>}
       {ITEMS.map((it, i) => (
         <FadeIn key={it.href} delay={i * 60}>

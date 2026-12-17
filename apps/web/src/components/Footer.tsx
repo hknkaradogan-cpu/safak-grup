@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Company } from "@/lib/admin-store";
 import { SERVICES } from "@/lib/site";
+import { StoreBadges } from "./StoreBadges";
 
 const tel = (p: string) => `tel:${p.replace(/[^\d+]/g, "")}`;
 
@@ -41,10 +42,7 @@ export function Footer({ company }: { company: Company }) {
             <li><Link href="/kvkk">KVKK Aydınlatma Metni</Link></li>
           </ul>
           <h4 style={{ marginTop: 16 }}>Mobil uygulama</h4>
-          <div className="store-badges" aria-label="Mobil uygulamalar yakında">
-            <span className="store-badge">Yakında<b>App Store</b></span>
-            <span className="store-badge">Yakında<b>Google Play</b></span>
-          </div>
+          <StoreBadges play={company.playStoreUrl} ios={company.appStoreUrl} />
         </div>
       </div>
       <div className="container bottom">

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { adminFetch } from "./adminFetch";
 
-interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string }
+interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl: string; appStoreUrl: string; minAppVersion: string; latestAppVersion: string }
 
 function ListField({ label, values, onChange, placeholder, type }: { label: string; values: string[]; onChange: (v: string[]) => void; placeholder: string; type: string }) {
   const list = values.length ? values : [""];
@@ -55,6 +55,16 @@ export function CompanyEditor() {
         <div className="field"><label>Şehir</label><input value={c.city} onChange={(e) => setC({ ...c, city: e.target.value })} /></div>
       </div>
       <div className="field"><label>Adres</label><textarea rows={2} value={c.address} onChange={(e) => setC({ ...c, address: e.target.value })} /></div>
+      <h3 style={{ marginTop: 10 }}>Mobil uygulama</h3>
+      <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>Mağaza bağlantıları sitede ve uygulamada "İndir" düğmesi olarak görünür. En düşük sürümün altındaki uygulamalar açılışta güncelleme ister.</p>
+      <div className="row">
+        <div className="field"><label>Google Play bağlantısı</label><input type="url" placeholder="https://play.google.com/store/apps/details?id=com.safakgrup.app" value={c.playStoreUrl} onChange={(e) => setC({ ...c, playStoreUrl: e.target.value })} /></div>
+        <div className="field"><label>App Store bağlantısı</label><input type="url" placeholder="https://apps.apple.com/tr/app/..." value={c.appStoreUrl} onChange={(e) => setC({ ...c, appStoreUrl: e.target.value })} /></div>
+      </div>
+      <div className="row">
+        <div className="field"><label>En düşük sürüm (zorunlu güncelleme)</label><input placeholder="1.1.0" value={c.minAppVersion} onChange={(e) => setC({ ...c, minAppVersion: e.target.value })} /></div>
+        <div className="field"><label>Güncel sürüm</label><input placeholder="1.1.0" value={c.latestAppVersion} onChange={(e) => setC({ ...c, latestAppVersion: e.target.value })} /></div>
+      </div>
       {msg && <div className={`notice notice-${msg.kind}`}>{msg.text}</div>}
       <button className="btn btn-gold" onClick={save} disabled={busy}>{busy ? "Kaydediliyor…" : "Kaydet"}</button>
     </section>

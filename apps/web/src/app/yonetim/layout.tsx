@@ -18,6 +18,7 @@ const LINKS = [
   ["/yonetim/mesajlar", "Mesajlar & başvurular", true],
   ["/yonetim/raporlar", "Raporlar", true],
   ["/yonetim/ayarlar", "Ayarlar & takvim", true],
+  ["/yonetim/hesap", "Hesabım (şifre)", true],
 ] as const;
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

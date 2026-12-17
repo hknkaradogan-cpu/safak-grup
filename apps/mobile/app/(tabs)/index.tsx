@@ -1,11 +1,12 @@
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
-import { Image, ScrollView, Text, View } from "react-native";
+import { Image, ImageBackground, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FadeIn, Twinkle } from "@/components/fx";
 import { DemoBanner, Notice, PressScale, type IconName } from "@/components/ui";
-import { imageFor } from "@/lib/api";
+import { imageFor, uploadedImage } from "@/lib/api";
+import { UpdateBanner } from "@/components/UpdateGate";
 import { SERVICES } from "@/lib/services";
 import { useApp } from "@/lib/store";
 import { DEMO } from "@/lib/supabase";
@@ -31,9 +32,11 @@ export default function Home() {
   const { profile, configError, config } = useApp();
   const isStaff = profile && profile.role !== "musteri";
   const hero = imageFor(config, "hero");
+  const bg = uploadedImage(config, "arka-plan");
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 30 }}>
-      <LinearGradient colors={[C.navy900, C.navy700]} style={{ paddingTop: top + 18, paddingHorizontal: 20, paddingBottom: 26, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
+      <ImageBackground source={bg ?? {}} resizeMode="cover" style={{ borderBottomLeftRadius: 28, borderBottomRightRadius: 28, overflow: "hidden" }}>
+      <LinearGradient colors={bg ? ["rgba(6,26,58,0.82)", "rgba(15,50,114,0.55)"] : [C.navy900, C.navy700]} style={{ paddingTop: top + 18, paddingHorizontal: 20, paddingBottom: 26 }}>
         <Twinkle x="8%" y={top + 40} size={16} />
         <Twinkle x="86%" y={top + 26} size={22} delay={500} />
         <Twinkle x="70%" y={top + 250} size={14} delay={900} />
@@ -55,6 +58,7 @@ export default function Home() {
           </View>
         </FadeIn>
         <View style={{ marginTop: 18 }}>
+          <UpdateBanner />
           {DEMO && <DemoBanner />}
           {!DEMO && configError ? <Notice kind="warn">{configError}</Notice> : null}
           <FadeIn delay={200}><Big gold icon="calculator" title="Fiyat Hesapla" sub="Hemen teklif al" onPress={() => router.push("/fiyat")} /></FadeIn>
@@ -65,6 +69,7 @@ export default function Home() {
           {isStaff && <FadeIn delay={520}><Big icon="briefcase" title="Görevlerim" sub="Personel paneli" onPress={() => router.push("/personel")} /></FadeIn>}
         </View>
       </LinearGradient>
+      </ImageBackground>
 
       <FadeIn delay={300}>
         <Text style={{ fontSize: 20, fontWeight: "900", color: C.navy800, marginTop: 22, marginBottom: 10, paddingHorizontal: 20 }}>Hizmetlerimiz</Text>

@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { SERVICES, SLOGAN } from "@/lib/site";
-import { imageFor, loadImages } from "@/lib/pricing-server";
+import { imageFor, loadCompany, loadImages } from "@/lib/pricing-server";
 import { Icon } from "@/components/Icon";
+import { StoreBadges } from "@/components/StoreBadges";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const images = await loadImages();
+  const [images, company] = await Promise.all([loadImages(), loadCompany()]);
   const hero = imageFor(images, "hero");
+  const bg = imageFor(images, "arka-plan");
   return (
     <>
-      <section className="hero">
+      <section className="hero" style={bg ? { backgroundImage: `linear-gradient(160deg, rgba(6,26,58,.92), rgba(15,50,114,.78)), url("${bg}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
         <div className="container">
           <div className="reveal">
             <p className="slogan">{SLOGAN}</p>
@@ -104,6 +106,18 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="section band">
+        <div className="container app-band">
+          <div>
+            <h2>Şafak Grup uygulamasını indirin</h2>
+            <p style={{ opacity: 0.88 }}>Fiyatınızı hesaplayın, randevunuzu alın, işinizi adım adım ve fotoğraflarıyla takip edin.</p>
+            <StoreBadges play={company.playStoreUrl} ios={company.appStoreUrl} />
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={imageFor(images, "personel")} alt="Şafak Grup ekibi" loading="lazy" />
+        </div>
+      </section>
+
       <section className="section">
         <div className="container grid grid-3">
           {([
@@ -112,7 +126,7 @@ export default async function Home() {
             ["clock", "Hızlı randevu", "Müsait saatleri anında görün, dolu saatler seçilemez."],
             ["team", "Profesyonel ekip", "Görev, fotoğraf ve iş takibi olan ekipler."],
             ["chart", "Şeffaf fiyat", "Her kalemi ayrı görün, sürpriz ücret yok."],
-            ["phone", "Mobil uygulama", "Android ve iOS uygulamaları yakında."],
+            ["phone", "Mobil uygulama", "Android ve iOS uygulamasıyla randevunuzu cebinizden takip edin."],
           ] as const).map(([i, t, d]) => (
             <div className="card feature reveal" key={t}>
               <span className="feature-ico"><Icon name={i} size={26} color="#0a2554" /></span>

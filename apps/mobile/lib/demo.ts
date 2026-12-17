@@ -13,6 +13,8 @@ export type PaymentState = "kapora_bekliyor" | "kapora_odendi" | "kalan_bekliyor
 
 export interface Account {
   id: string; role: Role; full_name: string; phone: string; username?: string; pass: string; approved: boolean; created_at: string;
+  /** Varsayılan şifreyle oluşturulan hesap: ilk girişte değiştirilmesi istenir */
+  mustChange?: boolean;
   city?: string; district?: string; address?: string;
 }
 export interface Payment { kind: "kapora" | "kalan" | "aktarim" | "iade"; amount: number; at: string }
@@ -27,7 +29,7 @@ interface State {
   prices: { key: string; grp: string; label: string; unit: string; amount: number; sort: number }[];
   published: boolean;
   depositPercent: number;
-  company: { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string };
+  company: { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl: string; appStoreUrl: string; minAppVersion: string; latestAppVersion: string };
   images: { id: string; slot: string; url: string }[];
   bookings: DemoBooking[];
   staffRequests: (StaffRequestInput & { id: string; created_at: string; status: string })[];
@@ -49,13 +51,13 @@ function fresh(): State {
     prices: CATALOG.map((c, i) => ({ key: c.key, grp: c.group, label: c.label, unit: c.unit, amount: c.sample, sort: i })),
     published: false,
     depositPercent: 50,
-    company: { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "" },
+    company: { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" },
     images: [],
     bookings: [],
     staffRequests: [],
     leaves: [],
     accounts: [
-      { id: "acc-yonetici", role: "yonetici", full_name: "Yönetici", phone: "", username: DEMO_LOGINS.yonetici.username, pass: hash(DEMO_LOGINS.yonetici.password), approved: true, created_at: now },
+      { id: "acc-yonetici", role: "yonetici", full_name: "Yönetici", phone: "", username: DEMO_LOGINS.yonetici.username, pass: hash(DEMO_LOGINS.yonetici.password), approved: true, created_at: now, mustChange: true },
       { id: "acc-personel-1", role: "personel", full_name: "Ayşe K. (örnek personel)", phone: DEMO_LOGINS.personel.phone, pass: hash(DEMO_LOGINS.personel.password), approved: true, created_at: now },
     ],
     session: null,
@@ -63,11 +65,14 @@ function fresh(): State {
 }
 
 let state: State | null = null;
-async function st(): Promise<State> {
-  if (state) return state;
+/** fresh=true: depodan yeniden oku (başka pencerede / ekranda yapılan değişiklikleri al) */
+async function st(fresh_ = false): Promise<State> {
+  if (state && !fresh_) return state;
   try {
     const raw = await AsyncStorage.getItem(KEY);
-    state = raw ? { ...fresh(), ...JSON.parse(raw) } : fresh();
+    const f = fresh();
+    state = raw ? { ...f, ...JSON.parse(raw) } : f;
+    state!.company = { ...f.company, ...state!.company };
   } catch {
     state = fresh();
   }
@@ -83,7 +88,7 @@ const now = () => new Date().toISOString();
 const todayStr = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
 export class DemoError extends Error { constructor(m: string, public status = 400, public issues?: Record<string, string>) { super(m); } }
 function priceTable(s: State) { return Object.fromEntries(s.prices.map((p) => [p.key, p.amount])); }
-const pub = (a: Account) => ({ id: a.id, role: a.role, full_name: a.full_name, phone: a.phone, city: a.city ?? "", district: a.district ?? "", address: a.address ?? "" });
+const pub = (a: Account) => ({ id: a.id, role: a.role, full_name: a.full_name, phone: a.phone, city: a.city ?? "", district: a.district ?? "", address: a.address ?? "", username: a.username ?? "", mustChange: Boolean(a.mustChange) });
 export type PublicAccount = ReturnType<typeof pub>;
 
 /** Tarayıcıda geçici blob: adresini kalıcı veri adresine çevirir (sayfa yenilenince kaybolmasın) */
@@ -149,6 +154,22 @@ export async function demoUpdateAddress(f: { city: string; district: string; add
   if (f.phone && isValidTrPhone(f.phone)) a.phone = normalizePhone(f.phone);
   await save(); return pub(a);
 }
+/** Hesap bilgilerini değiştir: mevcut şifre doğrulanır */
+export async function demoChangeCredentials(current: string, f: { username?: string; password?: string }) {
+  const a = await me(); const s = await st();
+  if (a.pass !== hash(current)) throw new DemoError("Mevcut şifre hatalı.", 403);
+  if (f.username !== undefined) {
+    const u = f.username.trim().toLocaleLowerCase("tr");
+    if (!/^[a-z0-9._-]{3,30}$/.test(u)) throw new DemoError("Kullanıcı adı 3–30 karakter olmalı; harf, rakam, nokta, tire kullanılabilir.");
+    if (s.accounts.some((x) => x.id !== a.id && x.username === u)) throw new DemoError("Bu kullanıcı adı kullanılıyor.");
+    a.username = u;
+  }
+  if (f.password !== undefined && f.password !== "") {
+    if (f.password.length < 8) throw new DemoError("Yeni şifre en az 8 karakter olmalı.");
+    a.pass = hash(f.password); a.mustChange = false;
+  }
+  await save(); return pub(a);
+}
 export async function demoLogout() { const s = await st(); s.session = null; await save(); }
 
 export async function demoStaffAccounts() {
@@ -160,7 +181,7 @@ export async function demoSetStaffApproved(accId: string, approved: boolean) {
 
 // ------------------------------------------------------------- API taklidi (web API ile aynı yollar)
 export async function demoApi(path: string, init: RequestInit = {}): Promise<unknown> {
-  const s = await st();
+  const s = await st(true);
   const method = (init.method ?? "GET").toUpperCase();
   const url = new URL(path, "http://onizleme");
   const body = typeof init.body === "string" ? JSON.parse(init.body) : init.body;
@@ -219,7 +240,12 @@ export async function demoApi(path: string, init: RequestInit = {}): Promise<unk
     case "GET /api/admin/company": return s.company;
     case "PUT /api/admin/company": {
       const c = body as State["company"];
-      s.company = { ...s.company, ...c, phones: (c.phones ?? []).filter(Boolean), emails: (c.emails ?? []).filter(Boolean) }; await save(); return s.company;
+      const v = (x: unknown, d: string) => (typeof x === "string" && /^\d+\.\d+\.\d+$/.test(x.trim()) ? x.trim() : d);
+      const url = (x: unknown, host: string) => { try { const u = new URL(String(x ?? "").trim()); return u.protocol === "https:" && u.hostname === host ? u.toString() : ""; } catch { return ""; } };
+      s.company = { ...s.company, ...c, phones: (c.phones ?? []).filter(Boolean), emails: (c.emails ?? []).filter(Boolean),
+        playStoreUrl: url(c.playStoreUrl, "play.google.com"), appStoreUrl: url(c.appStoreUrl, "apps.apple.com"),
+        minAppVersion: v(c.minAppVersion, s.company.minAppVersion ?? "1.0.0"), latestAppVersion: v(c.latestAppVersion, s.company.latestAppVersion ?? "1.0.0") };
+      await save(); return s.company;
     }
     case "GET /api/admin/images": return { slots: IMAGE_SLOTS, images: s.images };
     case "POST /api/admin/images": {
@@ -237,6 +263,7 @@ export async function demoApi(path: string, init: RequestInit = {}): Promise<unk
 }
 
 export const IMAGE_SLOTS = [
+  { slot: "arka-plan", label: "Arka plan (ana sayfa üst bölüm)" },
   { slot: "hero", label: "Ana sayfa büyük görsel" }, { slot: "ev-daire-temizligi", label: "Ev ve Daire Temizliği" },
   { slot: "otel-temizligi", label: "Otel Temizliği" }, { slot: "insaat-sonrasi-temizlik", label: "İnşaat Sonrası Temizlik" },
   { slot: "rezidans-site-temizligi", label: "Rezidans ve Site" }, { slot: "ofis-kurumsal-temizlik", label: "Ofis ve Kurumsal" },

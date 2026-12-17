@@ -1,12 +1,13 @@
 // Uygulama durumu: oturum, profil (adres dahil), güncel tarife ve hesaplama taslağı
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import type { QuoteInput } from "@safak/pricing";
 import { fetchConfig, type AppConfig } from "./api";
 import * as demo from "./demo";
 import { DEMO, supabase } from "./supabase";
 
 export type Role = demo.Role | "personel_aday";
-export interface Profile { id: string; role: Role; full_name: string | null; phone: string | null; city: string; district: string; address: string }
+export interface Profile { id: string; role: Role; full_name: string | null; phone: string | null; city: string; district: string; address: string; username?: string; mustChange?: boolean }
 export type LoginKind = "musteri" | "personel" | "yonetici";
 export interface RegisterForm { full_name: string; phone: string; password: string; email?: string; city?: string; district?: string; address?: string }
 
@@ -24,6 +25,10 @@ interface Ctx {
   register: (kind: "musteri" | "personel", f: RegisterForm) => Promise<"girildi" | "onay_bekliyor">;
   updateAddress: (f: { city: string; district: string; address: string; phone?: string }) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Kullanıcı adı / şifre değiştir (mevcut şifre ile) */
+  changeCredentials: (current: string, f: { username?: string; password?: string }) => Promise<void>;
+  /** Yönetici bir şey değiştirince kısa süre görünen bilgi ("Fiyatlar güncellendi") */
+  liveNotice: string | null;
 }
 
 const AppCtx = createContext<Ctx>(null as unknown as Ctx);
@@ -38,9 +43,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [configError, setConfigError] = useState<string | null>(null);
   const [draft, setDraft] = useState<QuoteInput | null>(null);
 
+  const [liveNotice, setLiveNotice] = useState<string | null>(null);
+  const lastPrices = useRef<string | null>(null);
   const reloadConfig = useCallback(async () => {
     try {
       const c = await fetchConfig();
+      const sig = JSON.stringify(c.prices) + c.published;
+      if (lastPrices.current && lastPrices.current !== sig) {
+        setLiveNotice("Fiyatlar güncellendi");
+        setTimeout(() => setLiveNotice(null), 3500);
+      }
+      lastPrices.current = sig;
       setConfig(c);
       setConfigError(DEMO ? null : c.error ?? null);
     } catch (e) {
@@ -60,12 +73,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProfile(data ? { ...(data as Profile), city: data.city ?? "", district: data.district ?? "", address: data.address ?? "" } : null);
   }, []);
 
+  // Müşteri hiçbir şey yapmadan güncel fiyat: uygulama öne gelince ve her 30 saniyede bir tazele
+  useEffect(() => {
+    const t = setInterval(() => { if (AppState.currentState === "active") reloadConfig(); }, 30_000);
+    const sub = AppState.addEventListener("change", (st) => { if (st === "active") reloadConfig(); });
+    return () => { clearInterval(t); sub.remove(); };
+  }, [reloadConfig]);
+
   useEffect(() => {
     reloadConfig();
     if (DEMO) { demo.demoCurrent().then(applyDemo); return; }
     supabase.auth.getSession().then(({ data }) => loadRealProfile(data.session?.user.id ?? null));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => { loadRealProfile(s?.user.id ?? null); });
-    const ch = supabase.channel("prices").on("postgres_changes", { event: "*", schema: "public", table: "price_items" }, reloadConfig).subscribe();
+    // Realtime: yönetici kaydettiği anda (fiyat, ayar, fotoğraf) açık uygulamalar yenilenir
+    const ch = supabase.channel("prices")
+      .on("postgres_changes", { event: "*", schema: "public", table: "price_items" }, reloadConfig)
+      .on("postgres_changes", { event: "*", schema: "public", table: "settings" }, reloadConfig)
+      .subscribe();
     return () => { data.subscription.unsubscribe(); supabase.removeChannel(ch); };
   }, [reloadConfig, loadRealProfile]);
 
@@ -116,5 +140,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await supabase.auth.signOut();
   }, []);
 
-  return <AppCtx.Provider value={{ userId, profile, config, configError, reloadConfig, draft, setDraft, login, register, updateAddress, signOut }}>{children}</AppCtx.Provider>;
+  const changeCredentials = useCallback(async (current: string, f: { username?: string; password?: string }) => {
+    if (DEMO) {
+      try { applyDemo(await demo.demoChangeCredentials(current, f)); } catch (e) { throw new AuthError((e as Error).message); }
+      return;
+    }
+    const { data: u } = await supabase.auth.getUser();
+    if (!u.user?.email) throw new AuthError("Oturum bulunamadı.");
+    const { error: e1 } = await supabase.auth.signInWithPassword({ email: u.user.email, password: current });
+    if (e1) throw new AuthError("Mevcut şifre hatalı.");
+    if (f.password) { const { error } = await supabase.auth.updateUser({ password: f.password }); if (error) throw new AuthError(error.message); }
+    if (f.username && f.username !== u.user.email) { const { error } = await supabase.auth.updateUser({ email: f.username }); if (error) throw new AuthError(error.message); }
+  }, []);
+
+  return <AppCtx.Provider value={{ userId, profile, config, configError, reloadConfig, draft, setDraft, login, register, updateAddress, signOut, changeCredentials, liveNotice }}>{children}</AppCtx.Provider>;
 }

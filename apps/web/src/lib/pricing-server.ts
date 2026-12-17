@@ -1,7 +1,7 @@
 import "server-only";
 import type { PriceTable } from "@safak/pricing";
 import { isConfigured, supabaseServer } from "./supabase/server";
-import { DEMO, readCompany, readImages, readPrices, type Company, type SiteImage } from "./admin-store";
+import { DEMO, EMPTY_COMPANY, readCompany, readImages, readPrices, type Company, type SiteImage } from "./admin-store";
 
 export interface PricingState {
   prices: PriceTable;
@@ -41,7 +41,7 @@ export async function loadCompany(): Promise<Company> {
   try {
     return await readCompany();
   } catch {
-    return { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "" };
+    return EMPTY_COMPANY;
   }
 }
 

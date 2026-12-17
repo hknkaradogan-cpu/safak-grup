@@ -5,6 +5,7 @@ import { Btn, Card, Field, H, Muted, Notice } from "@/components/ui";
 import { api, type Company } from "@/lib/api";
 import { useApp } from "@/lib/store";
 import { C } from "@/lib/theme";
+import { APP_VERSION } from "@/components/UpdateGate";
 
 function ListEditor({ label, values, onChange, keyboardType, placeholder }: { label: string; values: string[]; onChange: (v: string[]) => void; keyboardType: "phone-pad" | "email-address"; placeholder: string }) {
   const list = values.length ? values : [""];
@@ -59,6 +60,15 @@ export default function CompanyInfo() {
         <H>Adres</H>
         <Field label="Şehir" value={c.city} onChangeText={(v) => setC({ ...c, city: v })} />
         <Field label="Açık adres" multiline value={c.address} onChangeText={(v) => setC({ ...c, address: v })} />
+      </Card>
+      <Card>
+        <H>Mobil uygulama</H>
+        <Muted>Mağaza bağlantıları web sitesinde ve uygulamada "İndir / Güncelle" düğmesi olarak görünür.</Muted>
+        <Field label="Google Play bağlantısı" autoCapitalize="none" keyboardType="url" placeholder="https://play.google.com/store/apps/details?id=com.safakgrup.app" value={c.playStoreUrl ?? ""} onChangeText={(v) => setC({ ...c, playStoreUrl: v })} />
+        <Field label="App Store bağlantısı" autoCapitalize="none" keyboardType="url" placeholder="https://apps.apple.com/tr/app/..." value={c.appStoreUrl ?? ""} onChangeText={(v) => setC({ ...c, appStoreUrl: v })} />
+        <Field label="En düşük sürüm (bunun altı güncellemek zorunda)" placeholder="1.1.0" value={c.minAppVersion ?? ""} onChangeText={(v) => setC({ ...c, minAppVersion: v })} />
+        <Field label="Güncel sürüm (bilgi şeridi)" placeholder="1.2.0" value={c.latestAppVersion ?? ""} onChangeText={(v) => setC({ ...c, latestAppVersion: v })} />
+        <Muted>Şu an bu cihazdaki sürüm: {APP_VERSION}</Muted>
       </Card>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
       <Btn kind="gold" icon="save" title="Kaydet" onPress={save} loading={busy} />

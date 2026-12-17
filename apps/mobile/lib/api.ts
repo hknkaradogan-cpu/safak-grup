@@ -45,7 +45,7 @@ export interface AppConfig {
   depositPercent?: number;
   error?: string;
 }
-export interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string }
+export interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl?: string; appStoreUrl?: string; minAppVersion?: string; latestAppVersion?: string }
 export interface SiteImage { id: string; slot: string; url: string; caption?: string }
 /** Göreli adresleri (önizleme modu) tam adrese çevirir */
 export const absUrl = (u: string) => (/^(https?|file|content|blob|data|ph):/.test(u) ? u : `${API_URL}${u}`);
@@ -54,5 +54,16 @@ export const imageFor = (c: AppConfig | null, slot: string): ImageSourcePropType
   const u = c?.images?.filter((i) => i.slot === slot).at(-1)?.url;
   return u ? { uri: absUrl(u) } : DEFAULT_IMAGES[slot];
 };
+/** Yalnızca yönetici fotoğraf yüklediyse (varsayılanı yok) */
+export const uploadedImage = (c: AppConfig | null, slot: string): ImageSourcePropType | undefined => {
+  const u = c?.images?.filter((i) => i.slot === slot).at(-1)?.url;
+  return u ? { uri: absUrl(u) } : undefined;
+};
+/** "1.2.0" < "1.10.0" karşılaştırması */
+export function versionLess(a: string, b: string) {
+  const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) { if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) < (pb[i] ?? 0); }
+  return false;
+}
 
 export const fetchConfig = () => api<AppConfig>("/api/config");

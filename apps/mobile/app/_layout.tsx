@@ -4,6 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppProvider } from "@/lib/store";
 import { ConfirmProvider } from "@/components/confirm";
 import { HeaderLogout } from "@/components/HeaderLogout";
+import { UpdateGate } from "@/components/UpdateGate";
 import { C } from "@/lib/theme";
 
 export default function Root() {
@@ -11,6 +12,7 @@ export default function Root() {
     <SafeAreaProvider>
       <AppProvider>
         <ConfirmProvider>
+        <UpdateGate>
         <StatusBar style="light" />
         <Stack screenOptions={{ headerStyle: { backgroundColor: C.navy800 }, headerTintColor: C.white, headerTitleStyle: { fontWeight: "800" }, contentStyle: { backgroundColor: C.bg }, headerBackTitle: "Geri" }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -23,6 +25,7 @@ export default function Root() {
           <Stack.Screen name="odeme" options={{ title: "Ödeme" }} />
           <Stack.Screen name="yonetim/odemeler" options={{ title: "Ödemeler" }} />
           <Stack.Screen name="yonetim/personeller" options={{ title: "Personeller" }} />
+          <Stack.Screen name="yonetim/hesap" options={{ title: "Hesabım" }} />
           <Stack.Screen name="yonetim/fiyatlar" options={{ title: "Fiyatları Düzenle" }} />
           <Stack.Screen name="yonetim/fotograflar" options={{ title: "Fotoğraflar" }} />
           <Stack.Screen name="yonetim/bilgiler" options={{ title: "İletişim Bilgileri" }} />
@@ -30,6 +33,7 @@ export default function Root() {
           <Stack.Screen name="yonetim/talepler" options={{ title: "Personel Talepleri" }} />
           <Stack.Screen name="hizmet/[code]" options={{ title: "Hizmet Detayları" }} />
         </Stack>
+        </UpdateGate>
         </ConfirmProvider>
       </AppProvider>
     </SafeAreaProvider>
