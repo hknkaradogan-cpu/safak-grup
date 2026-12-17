@@ -1,0 +1,23 @@
+{
+  "name": "safak-grup",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ŞAFAK GRUP – Temizlik hizmetleri ve personel platformu (web + Android + iOS)",
+  "workspaces": [
+    "packages/*",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w apps/web",
+    "build:web": "npm run build -w apps/web",
+    "test": "npm test -w packages/pricing && npm run test:db",
+    "test:db": "node --test supabase/tests/*.test.mjs",
+    "typecheck": "npm run typecheck -w packages/pricing && npm run typecheck -w apps/web"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

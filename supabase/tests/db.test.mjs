@@ -1,0 +1,164 @@
+// Veritabanı testleri: gerçek PostgreSQL (PGlite) üzerinde şema, RLS ve rezervasyon kuralları.
+// Çalıştırma: npm run test:db
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+
+const root = new URL("../", import.meta.url);
+
+// Supabase'in sağladığı auth / storage şemalarının küçük bir taklidi (yalnızca test için)
+const SUPABASE_STUB = `
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+create schema auth;
+create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}');
+create function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create schema storage;
+create table storage.buckets (id text primary key, name text, public boolean);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+alter table storage.objects enable row level security;
+create function storage.foldername(name text) returns text[] language sql as $$ select string_to_array(name, '/') $$;
+grant usage on schema public, auth, storage to anon, authenticated, service_role;
+`;
+
+async function setup() {
+  const db = new PGlite();
+  await db.exec(SUPABASE_STUB);
+  const dir = new URL("migrations/", root);
+  for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(new URL(f, dir), "utf8"));
+  await db.exec(readFileSync(new URL("seed.sql", root), "utf8"));
+  await db.exec(`grant select, insert, update, delete on all tables in schema public to anon, authenticated, service_role;
+                 grant usage on all sequences in schema public to authenticated, service_role;`);
+  return db;
+}
+
+const U = {
+  admin: "00000000-0000-0000-0000-00000000000a",
+  cust: "00000000-0000-0000-0000-00000000000c",
+  cust2: "00000000-0000-0000-0000-00000000000d",
+  staff: "00000000-0000-0000-0000-00000000000e",
+};
+
+async function as(db, role, uid, fn) {
+  await db.exec(`set role ${role}; select set_config('request.jwt.claim.sub', '${uid ?? ""}', false);`);
+  try {
+    return await fn();
+  } finally {
+    await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false);`);
+  }
+}
+
+const tomorrowSql = `((now() at time zone 'Europe/Istanbul')::date + 2)`;
+
+async function nextOpenDay(db) {
+  // 2 gün sonrası pazar ise bir gün ileri al (varsayılan slotlar Pzt–Cmt)
+  const r = await db.query(`select case when extract(isodow from ${tomorrowSql}) = 7 then ${tomorrowSql} + 1 else ${tomorrowSql} end as d`);
+  return r.rows[0].d.toISOString().slice(0, 10);
+}
+
+async function book(db, uid, day, slot = 1) {
+  return db.query(
+    `select (public.create_booking($1, 'ev', '{}'::jsonb, '[]'::jsonb, 2500, false, $2::date, $3, 'İstanbul', 'Kadıköy', 'Adres', '05321234567', null)).id`,
+    [uid, day, slot],
+  );
+}
+
+test("şema, seed ve roller", async () => {
+  const db = await setup();
+  for (const [k, id] of Object.entries(U))
+    await db.query(`insert into auth.users (id, raw_user_meta_data) values ($1, $2)`, [id, { full_name: k, kvkk_consent: "true" }]);
+  await db.query(`update public.profiles set role = 'yonetici' where id = $1`, [U.admin]);
+  await db.query(`update public.profiles set role = 'personel' where id = $1`, [U.staff]);
+
+  const prices = await db.query(`select count(*)::int c from public.price_items`);
+  assert.equal(prices.rows[0].c, 83);
+  const pub = await db.query(`select value from public.settings where key = 'pricing_published'`);
+  assert.equal(pub.rows[0].value, false, "örnek fiyatlar yayında olmamalı");
+
+  // Müşteri kendi rolünü yönetici yapamaz
+  await assert.rejects(as(db, "authenticated", U.cust, () => db.query(`update public.profiles set role = 'yonetici' where id = $1`, [U.cust])), /Rol/);
+
+  // Müşteri fiyat değiştiremez, yönetici değiştirir ve geçmişe yazılır
+  await as(db, "authenticated", U.cust, async () => {
+    const r = await db.query(`update public.price_items set amount = 1 where key = 'home.base.3+1'`);
+    assert.equal(r.affectedRows, 0);
+  });
+  await as(db, "authenticated", U.admin, () => db.query(`update public.price_items set amount = 2800 where key = 'home.base.3+1'`));
+  const p = await db.query(`select amount::int a from public.price_items where key = 'home.base.3+1'`);
+  assert.equal(p.rows[0].a, 2800);
+  const h = await db.query(`select count(*)::int c from public.price_history`);
+  assert.equal(h.rows[0].c, 1);
+
+  // Anonim kullanıcı fiyatları okuyabilir
+  await as(db, "anon", null, async () => {
+    const r = await db.query(`select count(*)::int c from public.price_items`);
+    assert.equal(r.rows[0].c, 83);
+  });
+
+  // ------------------------------------------------ Rezervasyon ve müsaitlik
+  const day = await nextOpenDay(db);
+  // Müşteri doğrudan create_booking çağıramaz (fiyat sunucuda hesaplanmalı)
+  await assert.rejects(as(db, "authenticated", U.cust, () => book(db, U.cust, day)), /permission denied/);
+
+  const b1 = (await book(db, U.cust, day)).rows[0].id;
+  await book(db, U.cust2, day);
+  // Slot 1 kapasitesi 2 → üçüncü rezervasyon reddedilir
+  await assert.rejects(book(db, U.cust, day), /SLOT_DOLU/);
+  // Geçmiş tarih reddedilir
+  await assert.rejects(book(db, U.cust, "2020-01-01"), /GECMIS_TARIH/);
+
+  const avail = await as(db, "anon", null, () => db.query(`select * from public.slot_availability($1::date)`, [day]));
+  assert.equal(avail.rows.find((s) => s.slot_id === 1).available, false);
+  assert.equal(avail.rows.find((s) => s.slot_id === 2).available, true);
+
+  // Bildirim kuyruğuna kayıt düştü
+  const ob = await db.query(`select count(*)::int c from public.notifications_outbox where template = 'rezervasyon_alindi'`);
+  assert.equal(ob.rows[0].c, 2);
+
+  // Müşteri yalnızca kendi rezervasyonunu görür
+  await as(db, "authenticated", U.cust2, async () => {
+    const r = await db.query(`select id from public.bookings`);
+    assert.equal(r.rows.length, 1);
+    assert.notEqual(r.rows[0].id, b1);
+  });
+  // Personel atanmadığı işi görmez
+  await as(db, "authenticated", U.staff, async () => {
+    assert.equal((await db.query(`select id from public.bookings`)).rows.length, 0);
+  });
+
+  // ------------------------------------------------ Personel akışı
+  await as(db, "authenticated", U.admin, async () => {
+    await db.query(`insert into public.booking_assignments (booking_id, staff_id) values ($1, $2)`, [b1, U.staff]);
+  });
+  await assert.rejects(as(db, "authenticated", U.staff, () => db.query(`select public.staff_set_status($1, 'basladi')`, [b1])), /onaylanmalı/);
+  await as(db, "authenticated", U.admin, () => db.query(`update public.bookings set status = 'onaylandi' where id = $1`, [b1]));
+  await as(db, "authenticated", U.staff, async () => {
+    assert.equal((await db.query(`select id from public.bookings`)).rows.length, 1);
+    await db.query(`select public.staff_set_status($1, 'basladi')`, [b1]);
+    await db.query(`select public.staff_set_status($1, 'tamamlandi')`, [b1]);
+  });
+  // Başka bir personel bu işi değiştiremez
+  await assert.rejects(as(db, "authenticated", U.cust2, () => db.query(`select public.staff_set_status($1, 'basladi')`, [b1])), /atanmadınız/);
+
+  const ev = await as(db, "authenticated", U.cust, () => db.query(`select status from public.booking_events where booking_id = $1 order by id`, [b1]));
+  assert.deepEqual(ev.rows.map((r) => r.status), ["beklemede", "onaylandi", "basladi", "tamamlandi"]);
+  const wl = await db.query(`select finished_at from public.work_logs where booking_id = $1`, [b1]);
+  assert.ok(wl.rows[0].finished_at);
+
+  // Tamamlanan işe müşteri yorum yazabilir; başkası yazamaz
+  await as(db, "authenticated", U.cust, () => db.query(`insert into public.reviews (booking_id, rating, comment) values ($1, 5, 'Harika')`, [b1]));
+  await assert.rejects(as(db, "authenticated", U.cust2, () => db.query(`insert into public.reviews (booking_id, rating) values ($1, 1)`, [b1])));
+  // Onaylanmamış yorum herkese görünmez
+  await as(db, "anon", null, async () => assert.equal((await db.query(`select * from public.reviews`)).rows.length, 0));
+
+  // Yönetici paneli istatistikleri
+  const dash = await as(db, "authenticated", U.admin, () => db.query(`select public.admin_dashboard() d`));
+  assert.equal(dash.rows[0].d.completed, 1);
+  assert.equal(dash.rows[0].d.customers, 2);
+  await assert.rejects(as(db, "authenticated", U.cust, () => db.query(`select public.admin_dashboard()`)), /Yetkisiz/);
+
+  // İzin talebi: personel oluşturur, müşteri oluşturamaz
+  await as(db, "authenticated", U.staff, () => db.query(`insert into public.leave_requests (start_date, end_date) values (current_date, current_date)`));
+  await assert.rejects(as(db, "authenticated", U.cust, () => db.query(`insert into public.leave_requests (start_date, end_date) values (current_date, current_date)`)));
+});
