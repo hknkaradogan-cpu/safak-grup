@@ -1,0 +1,29 @@
+# Her GitHub gönderiminde testler ve derleme otomatik çalışır (Actions sekmesinden takip edin)
+name: Test ve derleme
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Fiyat motoru testleri
+        run: npm test -w packages/pricing
+      - name: Veritabanı testleri (RLS, rezervasyon kuralları)
+        run: npm run test:db
+      - name: Web tip denetimi ve derleme
+        run: npm run typecheck -w apps/web && npm run build -w apps/web
+  mobile:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - name: Android paket denemesi
+        run: npx expo export --platform android --output-dir /tmp/out
+        env: { EXPO_PUBLIC_SUPABASE_URL: "https://x.supabase.co", EXPO_PUBLIC_SUPABASE_ANON_KEY: "x", EXPO_PUBLIC_API_URL: "https://example.com", EXPO_OFFLINE: "1" }
