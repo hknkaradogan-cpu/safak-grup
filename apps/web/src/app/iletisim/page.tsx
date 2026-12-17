@@ -4,7 +4,7 @@ import { SimpleForm } from "@/components/SimpleForm";
 import { loadCompany } from "@/lib/pricing-server";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "İletişim – Şafak Grup Temizlik", description: "Şafak Grup Temizlik ile iletişime geçin: temizlik hizmeti, personel kiralama ve kurumsal teklif talepleriniz için bize yazın.", alternates: { canonical: "/iletisim" } };
+export const metadata: Metadata = { title: "İletişim – May Şafak Grup Temizlik", description: "May Şafak Grup Temizlik ile iletişime geçin: temizlik hizmeti, personel kiralama ve kurumsal teklif talepleriniz için bize yazın.", alternates: { canonical: "/iletisim" } };
 
 export default async function Contact() {
   const c = await loadCompany();

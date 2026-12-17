@@ -1,4 +1,5 @@
 // Personel uygulaması: günlük görevler, adres, işe başladım / tamamlandı, fotoğraf, geçmiş, izin
+import { BrandBar } from "@/components/BrandBar";
 import { KScroll } from "@/components/KScroll";
 import { useCallback, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
@@ -70,7 +71,9 @@ export default function StaffHome() {
 
   return (
     <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
+      <BrandBar sub="Personel Paneli" />
       {DEMO && <DemoBanner />}
+      <Btn kind="outline" icon="notifications" title="Bildirimler" onPress={() => router.push("/bildirimler")} style={{ marginBottom: 10 }} />
       <Btn kind="gold" icon="chatbubbles" title={unread ? `Yönetici ile sohbet (${unread} yeni)` : "Yönetici ile sohbet"} onPress={() => router.push("/sohbet")} style={{ marginBottom: 10 }} />
       <Btn kind="outline" icon="shield-checkmark" title="Sigorta bilgilerim (SGK girişi için)" onPress={() => router.push("/bilgilerim")} style={{ marginBottom: 10 }} />
       {profile?.mustChange ? <Notice kind="warn">Yöneticinin verdiği geçici şifreyi kullanıyorsunuz. Lütfen şimdi değiştirin.</Notice> : null}

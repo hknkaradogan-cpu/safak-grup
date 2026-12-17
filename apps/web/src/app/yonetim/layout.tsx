@@ -5,7 +5,7 @@ import { getProfile } from "@/lib/supabase/server";
 import { DEMO } from "@/lib/admin-store";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Yönetim Paneli – Şafak Grup", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Yönetim Paneli – May Şafak Grup", robots: { index: false, follow: false } };
 
 const LINKS = [
   ["/yonetim", "Özet", false],

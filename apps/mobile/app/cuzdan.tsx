@@ -1,5 +1,5 @@
 // Cüzdanım: uygulama içi bakiye. Gerçek sürümde bakiye lisanslı ödeme kuruluşunda tutulur;
-// Şafak Grup müşteri parasını kendi hesabında bekletmez.
+// May Şafak Grup müşteri parasını kendi hesabında bekletmez.
 import { KScroll } from "@/components/KScroll";
 import { useCallback, useState } from "react";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";

@@ -3,7 +3,7 @@ import { STAFF_POSITIONS } from "@safak/pricing";
 import { PageHead } from "@/components/PageHead";
 import { SimpleForm } from "@/components/SimpleForm";
 
-export const metadata: Metadata = { title: "İnsan Kaynakları | Temizlik Personeli İş İlanları – Şafak Grup", description: "Şafak Grup ailesine katılın. Kat görevlisi, temizlik personeli, ekip şefi ve diğer pozisyonlar için iş başvurusu yapın.", alternates: { canonical: "/insan-kaynaklari" } };
+export const metadata: Metadata = { title: "İnsan Kaynakları | Temizlik Personeli İş İlanları – May Şafak Grup", description: "May Şafak Grup ailesine katılın. Kat görevlisi, temizlik personeli, ekip şefi ve diğer pozisyonlar için iş başvurusu yapın.", alternates: { canonical: "/insan-kaynaklari" } };
 
 export default function HR() {
   return (
@@ -27,7 +27,7 @@ export default function HR() {
             />
           </div>
           <aside className="card">
-            <h3>Neden Şafak Grup?</h3>
+            <h3>Neden May Şafak Grup?</h3>
             <ul className="checks"><li>Düzenli iş planı</li><li>Mobil uygulama ile görev takibi</li><li>Ekip içinde gelişim</li></ul>
           </aside>
         </div>

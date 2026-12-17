@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Şafak Grup",
+    "name": "May Şafak Grup",
     "slug": "safak-grup",
     "scheme": "safakgrup",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "primaryColor": "#0a2554",
@@ -11,7 +11,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0a2554"
+      "backgroundColor": "#0a1f4d"
     },
     "ios": {
       "bundleIdentifier": "com.safakgrup.app",
@@ -27,8 +27,8 @@
       "package": "com.safakgrup.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#0a2554"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0a1f4d"
       },
       "permissions": [
         "CAMERA",
@@ -67,8 +67,8 @@
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/icon.png",
-      "name": "Şafak Grup",
-      "themeColor": "#0a2554"
+      "name": "May Şafak Grup",
+      "themeColor": "#0a1f4d"
     }
   }
 }

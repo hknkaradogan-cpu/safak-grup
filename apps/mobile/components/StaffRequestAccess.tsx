@@ -31,7 +31,7 @@ export function StaffRequestAccess({ onBack }: { onBack: () => void }) {
       <Field label="Cep telefonu" keyboardType="phone-pad" placeholder="05xx xxx xx xx" value={f.phone} onChangeText={set("phone")} error={issues.phone} />
       <Field label="Şehir" value={f.city} onChangeText={set("city")} />
       <Field label="İlçe" value={f.district} onChangeText={set("district")} />
-      <Field label="Not (isteğe bağlı)" multiline value={f.note} onChangeText={set("note")} placeholder="ör. Daha önce Şafak Grup'ta çalıştım / ekip şefi Ayşe Hanım yönlendirdi" />
+      <Field label="Not (isteğe bağlı)" multiline value={f.note} onChangeText={set("note")} placeholder="ör. Daha önce May Şafak Grup'ta çalıştım / ekip şefi Ayşe Hanım yönlendirdi" />
       <Check checked={kvkk} onToggle={() => setKvkk(!kvkk)}>KVKK Aydınlatma Metni&apos;ni okudum; adımın ve telefonumun işe alım için işlenmesini kabul ediyorum.</Check>
       {issues.kvkk ? <Notice kind="err">{issues.kvkk}</Notice> : null}
       {msg ? <Notice kind={msg.kind}>{msg.text}</Notice> : null}

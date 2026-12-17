@@ -11,7 +11,7 @@ export function Footer({ company }: { company: Company }) {
     <footer className="footer">
       <div className="container grid grid-3">
         <div>
-          <h4>{company.name || "ŞAFAK GRUP"}</h4>
+          <h4>{company.name || "MAY ŞAFAK GRUP"}</h4>
           <p>{company.slogan}</p>
           {company.phones.map((p, i) => (
             <p key={p} style={{ margin: "0 0 6px" }}><a href={tel(p)}>☎ {company.phoneNames?.[i] ? `${company.phoneNames[i]} · ` : ""}{p}</a></p>
@@ -46,7 +46,7 @@ export function Footer({ company }: { company: Company }) {
         </div>
       </div>
       <div className="container bottom">
-        <span>© {new Date().getFullYear()} {company.name || "Şafak Grup"} Temizlik Hizmetleri</span>
+        <span>© {new Date().getFullYear()} {company.name || "May Şafak Grup"} Temizlik Hizmetleri</span>
         <span><Link href="/kvkk">Gizlilik ve KVKK</Link></span>
       </div>
     </footer>

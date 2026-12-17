@@ -5,7 +5,7 @@ import { SignOut } from "@/components/SignOut";
 import { getProfile } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Personel Paneli – Şafak Grup", robots: { index: false } };
+export const metadata: Metadata = { title: "Personel Paneli – May Şafak Grup", robots: { index: false } };
 
 export default async function StaffPage() {
   const p = await getProfile();

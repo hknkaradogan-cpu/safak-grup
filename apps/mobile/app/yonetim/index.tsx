@@ -1,4 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { listNotices, onNoticesChanged } from "@/lib/notify";
+import { BrandBar } from "@/components/BrandBar";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { ScrollView, Text, View } from "react-native";
@@ -11,16 +13,20 @@ import { C } from "@/lib/theme";
 
 export default function AdminHome() {
   const { profile, config, userId } = useApp();
-  const [counts, setCounts] = useState({ pending: 0, requests: 0, staff: 0, chat: 0 });
+  const [counts, setCounts] = useState({ pending: 0, requests: 0, staff: 0, chat: 0, notices: 0 });
+  const loadNotices = useCallback(() => { if (userId) listNotices(userId).then((l) => setCounts((c) => ({ ...c, notices: l.filter((n) => !n.read).length }))); }, [userId]);
+  useEffect(() => onNoticesChanged(loadNotices), [loadNotices]);
   useFocusEffect(useCallback(() => {
     if (profile?.role !== "yonetici") return;
-    Promise.all([adminBookings("beklemede"), adminStaffRequests(), listStaff(true), chatUnread(userId ?? "", true), accessRequests().catch(() => [])]).then(([b, r, st, ch, ar]) => setCounts({ pending: b.length, requests: r.filter((x) => x.status === "yeni").length, staff: st.filter((x) => !x.approved).length + ar.filter((x) => x.status === "yeni").length, chat: ch })).catch(() => {});
-  }, [profile, userId]));
+    loadNotices();
+    Promise.all([adminBookings("beklemede"), adminStaffRequests(), listStaff(true), chatUnread(userId ?? "", true), accessRequests().catch(() => [])]).then(([b, r, st, ch, ar]) => setCounts((c0) => ({ pending: b.length, requests: r.filter((x) => x.status === "yeni").length, staff: st.filter((x) => !x.approved).length + ar.filter((x) => x.status === "yeni").length, chat: ch, notices: c0.notices }))).catch(() => {});
+  }, [profile, userId, loadNotices]));
   if (profile?.role !== "yonetici") return <View style={{ padding: 16 }}><Notice kind="err">Bu bölüm yalnızca yönetici hesabı içindir.</Notice><Btn icon="log-in" title="Yönetici girişi" onPress={() => router.replace({ pathname: "/giris", params: { tur: "yonetici" } })} /></View>;
   const ITEMS = [
     { href: "/yonetim/rezervasyonlar", icon: "calendar", title: "Rezervasyonlar", sub: "Onayla, kesin fiyat gir, personel ata", badge: counts.pending },
     { href: "/yonetim/isler", icon: "construct", title: "İşler", sub: "Yapılan işler, personel ve alan alan fotoğraflar" },
     { href: "/yonetim/odemeler", icon: "wallet", title: "Ödemeler", sub: "Güvencede bekleyen, firmaya aktarılan" },
+    { href: "/bildirimler", icon: "notifications", title: "Bildirimler", sub: "Yeni randevu, tamamlanan iş, talepler", badge: counts.notices },
     { href: "/yonetim/sohbetler", icon: "chatbubbles", title: "Sohbet", sub: "Personelle mesajlaşma, görüntülü görüşme", badge: counts.chat },
     { href: "/yonetim/personeller", icon: "id-card", title: "Personeller", sub: "Hesap talepleri, personel ekle, sigorta, izinler", badge: counts.staff },
     { href: "/yonetim/talepler", icon: "people", title: "Personel talepleri", sub: "İşletmelerden gelen talepler", badge: counts.requests },
@@ -32,6 +38,7 @@ export default function AdminHome() {
   ] as const;
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <BrandBar sub="Yönetim Paneli" />
       {DEMO && <DemoBanner />}
       {profile.mustChange && <Notice kind="warn">Varsayılan yönetici şifresini kullanıyorsunuz. "Hesabım" bölümünden değiştirin.</Notice>}
       {config && <Notice kind={config.published ? "ok" : "warn"}>{config.published ? "Tarife yayında: müşteriler kesin fiyat görüyor." : "Tarife taslak: müşteriler fiyatı 'tahmini' görüyor."}</Notice>}

@@ -5,7 +5,7 @@ import { loadPricing } from "@/lib/pricing-server";
 import { getProfile } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Randevu Oluştur – Şafak Grup", robots: { index: false } };
+export const metadata: Metadata = { title: "Randevu Oluştur – May Şafak Grup", robots: { index: false } };
 
 export default async function BookingPage() {
   const [{ prices, published }, profile] = await Promise.all([loadPricing(), getProfile()]);

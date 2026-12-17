@@ -195,3 +195,10 @@ describe("personel kiralama ve malzeme", () => {
     expect(b - a).toBe(250);
   });
 });
+
+describe("saatlik yardımcı", () => {
+  it("saat × saat ücreti", () => {
+    const r = calculateQuote({ category: "tekil", data: { service: "yardimci", quantity: 8 } }, { "single.yardimci": 250 }, true);
+    expect(r.total).toBe(2000); expect(r.lines[0].label).toContain("tam gün");
+  });
+});

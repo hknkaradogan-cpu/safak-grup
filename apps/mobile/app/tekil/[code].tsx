@@ -7,7 +7,7 @@ import { Image, ScrollView, Text, View } from "react-native";
 import { calculateQuote, formatTL, type QuoteInput } from "@safak/pricing";
 import { CountUp, FadeIn } from "@/components/fx";
 import { Btn, Card, H, Muted, Notice, Stepper } from "@/components/ui";
-import { uploadedImage } from "@/lib/api";
+import { imageFor } from "@/lib/api";
 import { singleByCode } from "@/lib/services";
 import { useApp } from "@/lib/store";
 import { C } from "@/lib/theme";
@@ -20,8 +20,8 @@ export default function SingleService() {
   const input: QuoteInput | null = sv ? { category: "tekil", data: { service: sv.code, quantity: qty } } : null;
   const q = useMemo(() => (input && config ? calculateQuote(input, config.prices, config.published) : null), [config, qty]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!sv) return null;
-  const unit = config?.prices[`extra.${sv.code}`];
-  const img = uploadedImage(config, sv.slug);
+  const unit = config?.prices[sv.priceKey];
+  const img = imageFor(config, sv.slug);
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
       <Stack.Screen options={{ title: sv.title }} />
@@ -44,7 +44,7 @@ export default function SingleService() {
         <FadeIn delay={120}>
           <Card>
             <H icon="calculator">Fiyat hesapla</H>
-            <Stepper label={sv.unitLabel === "m²" ? "Alan (m²)" : sv.unitLabel === "oturak" ? "Oturak sayısı" : "Pencere sayısı"} value={qty} min={sv.min} max={sv.max} step={sv.step} onChange={setQty} />
+            <Stepper label={sv.unitLabel === "m²" ? "Alan (m²)" : sv.unitLabel === "oturak" ? "Oturak sayısı" : sv.unitLabel === "saat" ? "Kaç saat? (8 = tam gün)" : "Pencere sayısı"} value={qty} min={sv.min} max={sv.max} step={sv.step} onChange={setQty} />
             <View style={{ backgroundColor: C.navy800, borderRadius: 16, padding: 16, marginTop: 10 }}>
               <Text style={{ color: "#c7d6fb" }}>{qty} {sv.unitLabel} × {unit !== undefined ? formatTL(unit) : "?"}</Text>
               <CountUp value={q?.total ?? 0} style={{ color: C.white, fontSize: 32, fontWeight: "900" }} />

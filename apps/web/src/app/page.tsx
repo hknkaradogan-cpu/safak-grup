@@ -19,7 +19,7 @@ export default async function Home() {
             <h1>
               Profesyonel <span>Temizlik</span> Hizmetleri
             </h1>
-            <p className="lead">Ev, otel, inşaat, ofis ve daha fazlası için Şafak Grup her zaman yanınızda. Evinizi tanımlayın, fiyatınızı anında görün.</p>
+            <p className="lead">Ev, otel, inşaat, ofis ve daha fazlası için May Şafak Grup her zaman yanınızda. Evinizi tanımlayın, fiyatınızı anında görün.</p>
             <div className="hero-actions">
               <Link href="/fiyat-hesapla" className="btn btn-gold">
                 <Icon name="calc" size={20} /> Hemen Fiyat Hesapla
@@ -38,9 +38,9 @@ export default async function Home() {
           <div className="hero-card">
             {hero && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={hero} alt="Şafak Grup temizlik ekibi" className="hero-photo" />
+              <img src={hero} alt="May Şafak Grup temizlik ekibi" className="hero-photo" />
             )}
-            <h3>Neden Şafak Grup?</h3>
+            <h3>Neden May Şafak Grup?</h3>
             <ul className="checks">
               <li>Güvenilir ve profesyonel ekip</li>
               <li>Anında fiyat hesaplama</li>
@@ -109,12 +109,12 @@ export default async function Home() {
       <section className="section band">
         <div className="container app-band">
           <div>
-            <h2>Şafak Grup uygulamasını indirin</h2>
+            <h2>May Şafak Grup uygulamasını indirin</h2>
             <p style={{ opacity: 0.88 }}>Fiyatınızı hesaplayın, randevunuzu alın, işinizi adım adım ve fotoğraflarıyla takip edin.</p>
             <StoreBadges play={company.playStoreUrl} ios={company.appStoreUrl} />
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={imageFor(images, "personel")} alt="Şafak Grup ekibi" loading="lazy" />
+          <img src={imageFor(images, "personel")} alt="May Şafak Grup ekibi" loading="lazy" />
         </div>
       </section>
 

@@ -32,6 +32,9 @@ export const IMAGE_SLOTS: { slot: string; label: string }[] = [
   { slot: "rezidans-site-temizligi", label: "Rezidans ve Site" },
   { slot: "ofis-kurumsal-temizlik", label: "Ofis ve Kurumsal" },
   { slot: "ozel-temizlik-hizmetleri", label: "Özel Temizlik" },
+  { slot: "kampanya", label: "Kampanya / duyuru bannerları (ana sayfada kayar)" },
+  { slot: "yardimci", label: "Saatlik – Günlük Yardımcı" },
+  { slot: "detayli-temizlik", label: "Detaylı Temizlik" },
   { slot: "zemin-cilalama", label: "Zemin Cilalama" },
   { slot: "hali-yikama", label: "Halı Yıkama" },
   { slot: "koltuk-yikama", label: "Koltuk Yıkama" },
@@ -40,7 +43,7 @@ export const IMAGE_SLOTS: { slot: string; label: string }[] = [
   { slot: "galeri", label: "Galeri / Referans fotoğrafları" },
 ];
 
-export const EMPTY_COMPANY: Company = { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], phoneNames: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", shareUrl: "", staffEmailDomain: "maysafak.com", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" };
+export const EMPTY_COMPANY: Company = { name: "MAY ŞAFAK GRUP", slogan: "Temizlikte Güven, Hizmette Kalite", phones: [], phoneNames: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", shareUrl: "", staffEmailDomain: "maysafak.com", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" };
 
 const ver = (v: unknown, d: string) => (typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v.trim()) ? v.trim() : d);
 /** Yalnızca resmi mağaza adreslerine izin ver */

@@ -217,3 +217,4 @@ body { overflow-x: hidden; }
 .doc-card { text-decoration: none; display: grid; gap: 10px; }
 .doc-card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
 .doc-pdf { display: grid; place-items: center; aspect-ratio: 3/4; border-radius: 10px; background: #fdecec; color: #991b1b; font-weight: 900; font-size: 2rem; text-decoration: none; }
+.logo-img { width: 44px; height: 44px; border-radius: 10px; display: block; }

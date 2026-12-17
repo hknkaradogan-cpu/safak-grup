@@ -35,11 +35,12 @@ export const LEVELS: { code: CleaningLevel; label: string }[] = [
 
 /** Hizmetler bölümünde tek başına satılan hizmetler. Fiyatı ek hizmet tablosundaki aynı anahtardan okunur
  *  (yönetici bir kez yazar: hem ev temizliğine ek, hem tek başına hizmet için geçerli). */
-export const SINGLE_SERVICES: { code: "hali" | "koltuk" | "perde" | "zemin_cilalama"; title: string; unitLabel: string; min: number; max: number; step: number; start: number }[] = [
-  { code: "zemin_cilalama", title: "Zemin Cilalama", unitLabel: "m²", min: 5, max: 5000, step: 5, start: 50 },
-  { code: "hali", title: "Halı Yıkama", unitLabel: "m²", min: 1, max: 1000, step: 1, start: 10 },
-  { code: "koltuk", title: "Koltuk Yıkama", unitLabel: "oturak", min: 1, max: 60, step: 1, start: 7 },
-  { code: "perde", title: "Perde Yıkama", unitLabel: "pencere", min: 1, max: 60, step: 1, start: 4 },
+export const SINGLE_SERVICES: { code: "hali" | "koltuk" | "perde" | "zemin_cilalama" | "yardimci"; title: string; unitLabel: string; min: number; max: number; step: number; start: number; priceKey: string }[] = [
+  { code: "yardimci", title: "Saatlik – Günlük Yardımcı", unitLabel: "saat", min: 2, max: 12, step: 1, start: 4, priceKey: "single.yardimci" },
+  { code: "zemin_cilalama", title: "Zemin Cilalama", unitLabel: "m²", min: 5, max: 5000, step: 5, start: 50, priceKey: "extra.zemin_cilalama" },
+  { code: "hali", title: "Halı Yıkama", unitLabel: "m²", min: 1, max: 1000, step: 1, start: 10, priceKey: "extra.hali" },
+  { code: "koltuk", title: "Koltuk Yıkama", unitLabel: "oturak", min: 1, max: 60, step: 1, start: 7, priceKey: "extra.koltuk" },
+  { code: "perde", title: "Perde Yıkama", unitLabel: "pencere", min: 1, max: 60, step: 1, start: 4, priceKey: "extra.perde" },
 ];
 
 export const EXTRAS: { code: ExtraCode; label: string; unitLabel: string; unit: PriceUnit; sample: number }[] = [
@@ -109,6 +110,7 @@ export const CATALOG: CatalogItem[] = [
   { key: "home.level.detayli", group: "Ev – Temizlik seviyesi", label: "Detaylı temizlik", unit: "TL", sample: 300 },
   { key: "home.level.bos_ev", group: "Ev – Temizlik seviyesi", label: "Boş ev temizliği", unit: "TL", sample: 400 },
 
+  { key: "single.yardimci", group: "Saatlik – günlük yardımcı", label: "Yardımcı (saat başı; 8 saat = 1 gün)", unit: "TL/saat", sample: 250 },
   // --- Personel kiralama: 8 saatlik gün ücreti + 8 saati aşan her saat için ek mesai
   ...HIRE_SAMPLES.map((p) => ({ key: `staffhire.day.${p.code}`, group: "Personel kiralama", label: `${p.label} (kişi / 8 saatlik gün)`, unit: "TL/gün" as const, sample: p.sample })),
   { key: "staffhire.overtime", group: "Personel kiralama", label: "Ek mesai (8 saati aşan her saat, kişi başı)", unit: "TL/saat", sample: 200 },

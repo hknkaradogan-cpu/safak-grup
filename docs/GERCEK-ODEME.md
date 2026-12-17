@@ -29,14 +29,14 @@ Başvuruyu şirket adına siz yaparsınız (bilgilerinizi ben giremem). Onaydan 
 - Sonra canlı anahtarlar girilir. İlk gerçek ödemeyi küçük bir tutarla siz denersiniz.
 
 ## Personellere ödeme
-Şimdilik tutar **Şafak Grup** hesabına aktarılır, personel maaşı ayrıca ödenir. Her personele/ekibe ayrı ödeme isterseniz her biri sağlayıcıda **alt üye işyeri** olarak tanımlanır.
+Şimdilik tutar **May Şafak Grup** hesabına aktarılır, personel maaşı ayrıca ödenir. Her personele/ekibe ayrı ödeme isterseniz her biri sağlayıcıda **alt üye işyeri** olarak tanımlanır.
 
 ## Güncel ödeme modeli (v1.3)
 
 1. Müşteri fiyatı görür, gün ve saat seçer, **ödemenin tamamını** öder (yönetici "Ödemeler" ekranından oranı değiştirebilir; varsayılan %100).
 2. Ödeme yapılmadan randevu oluşmaz. Saat 30 dakika tutulur; ödeme gelmezse kayıt düşer, saat başkasına açılır.
 3. Ödeme yöntemi: **kredi / banka kartı** (ödeme kuruluşunun 3D Secure sayfası) veya **cüzdan bakiyesi**.
-4. Para **ne müşteride ne Şafak Grup'ta** durur: pazaryeri (alt üye işyeri) ürünüyle ödeme kuruluşunun havuzunda bekler.
+4. Para **ne müşteride ne May Şafak Grup'ta** durur: pazaryeri (alt üye işyeri) ürünüyle ödeme kuruluşunun havuzunda bekler.
 5. Personel her alanın (salon, her yatak odası, mutfak, her banyo, balkon, camlar…) öncesi/sonrası fotoğrafını yükler; bütün alanların "sonrası" olmadan iş tamamlanamaz.
 6. Müşteri fotoğrafları görüp **"Evet, işi ve ödemeyi onaylıyorum"** der → uygulama ödeme kuruluşuna "onay / para aktarımı" isteği gönderir → para firmanın hesabına geçer.
 7. İptalde para ödendiği yere (kart veya cüzdan) iade edilir.

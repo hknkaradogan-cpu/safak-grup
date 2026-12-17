@@ -5,6 +5,8 @@ import { AppProvider } from "@/lib/store";
 import { ConfirmProvider } from "@/components/confirm";
 import { HeaderLogout } from "@/components/HeaderLogout";
 import { UpdateGate } from "@/components/UpdateGate";
+import { Splash } from "@/components/Splash";
+import { NotificationWatcher } from "@/components/NotificationWatcher";
 import { C } from "@/lib/theme";
 
 export default function Root() {
@@ -18,7 +20,10 @@ export default function Root() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="rezervasyon" options={{ title: "Randevu Oluştur" }} />
           <Stack.Screen name="personel-talebi" options={{ title: "Personel Talebi" }} />
-          <Stack.Screen name="hizmetler" options={{ title: "Hizmetlerimiz" }} />
+          <Stack.Screen name="fiyat" options={{ title: "Fiyat Hesapla" }} />
+          <Stack.Screen name="kampanyalar" options={{ title: "Kampanyalar ve Duyurular" }} />
+          <Stack.Screen name="yorumlarim" options={{ title: "Yorumlarım" }} />
+          <Stack.Screen name="bildirimler" options={{ title: "Bildirimler" }} />
           <Stack.Screen name="giris" options={{ title: "Giriş / Üye Ol", presentation: "modal" }} />
           <Stack.Screen name="personel/index" options={{ title: "Görevlerim", headerBackVisible: false, gestureEnabled: false, headerLeft: () => null, headerRight: () => <HeaderLogout /> }} />
           <Stack.Screen name="yonetim/index" options={{ title: "Yönetim Paneli", headerBackVisible: false, gestureEnabled: false, headerLeft: () => null, headerRight: () => <HeaderLogout /> }} />
@@ -43,6 +48,8 @@ export default function Root() {
           <Stack.Screen name="yonetim/sohbet/[id]" options={{ title: "Sohbet" }} />
           <Stack.Screen name="tekil/[code]" options={{ title: "Hizmet ve Fiyat" }} />
         </Stack>
+        <NotificationWatcher />
+        <Splash />
         </UpdateGate>
         </ConfirmProvider>
       </AppProvider>

@@ -24,13 +24,13 @@ export function customerInvite(c: Company | null | undefined) {
   if (c?.playStoreUrl) store.push(`Android (Google Play): ${c.playStoreUrl}`);
   if (c?.appStoreUrl) store.push(`iPhone (App Store): ${c.appStoreUrl}`);
   const links = store.length ? [...store, ...downloadLinks(c).filter((l) => l.startsWith("Tüm"))] : downloadLinks(c);
-  return [`${c?.name || "Şafak Grup"}'u öneriyorum: temizlik fiyatını anında görüp randevu alabilirsin.`, ...(links.length ? links : ["Google Play ve App Store'da \"Şafak Grup\" adıyla arayın."])].join("\n");
+  return [`${c?.name || "May Şafak Grup"}'u öneriyorum: temizlik fiyatını anında görüp randevu alabilirsin.`, ...(links.length ? links : ["Google Play ve App Store'da \"May Şafak Grup\" adıyla arayın."])].join("\n");
 }
 
 export function staffInvite(c: Company | null | undefined, f: { full_name: string; email: string; password: string }) {
   const links = downloadLinks(c);
   return [
-    `Merhaba ${f.full_name.split(" ")[0]}, ${c?.name || "Şafak Grup"} personel hesabınız açıldı.`,
+    `Merhaba ${f.full_name.split(" ")[0]}, ${c?.name || "May Şafak Grup"} personel hesabınız açıldı.`,
     ...(links.length ? ["Uygulamayı indirin:", ...links] : ["Uygulama bağlantısını yöneticiniz ayrıca gönderecek."]),
     "Giriş: Profil → Personel girişi",
     `E-posta: ${f.email}`,
@@ -45,7 +45,7 @@ export async function sendVia(kind: "whatsapp" | "sms" | "email" | "share", text
   const t = encodeURIComponent(text);
   if (kind === "whatsapp") return Linking.openURL(`https://wa.me/${to?.phone ? digits(to.phone) : ""}?text=${t}`);
   if (kind === "sms") return Linking.openURL(`sms:${to?.phone ?? ""}${Platform.OS === "ios" ? "&" : "?"}body=${t}`);
-  if (kind === "email") return Linking.openURL(`mailto:${to?.email ?? ""}?subject=${encodeURIComponent("Şafak Grup uygulaması")}&body=${t}`);
+  if (kind === "email") return Linking.openURL(`mailto:${to?.email ?? ""}?subject=${encodeURIComponent("May Şafak Grup uygulaması")}&body=${t}`);
   try { await Share.share({ message: text }); }
   catch {
     const nav = globalThis.navigator as Navigator | undefined;

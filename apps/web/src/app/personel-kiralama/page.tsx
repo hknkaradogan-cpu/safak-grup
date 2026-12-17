@@ -4,7 +4,7 @@ import { StaffRequestForm } from "@/components/StaffRequestForm";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Personel Kiralama | Kat Görevlisi, Temizlik Personeli – Şafak Grup",
+  title: "Personel Kiralama | Kat Görevlisi, Temizlik Personeli – May Şafak Grup",
   description: "Otel, site, ofis ve işletmeler için kat görevlisi, meydancı, temizlik personeli, ekip şefi ve temizlik müdürü temini. Günlük veya aylık personel kiralama talebi oluşturun.",
   alternates: { canonical: "/personel-kiralama" },
 };

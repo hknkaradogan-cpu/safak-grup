@@ -6,7 +6,7 @@ import { SignOut } from "@/components/SignOut";
 import { getProfile } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Hesabım – Şafak Grup", robots: { index: false } };
+export const metadata: Metadata = { title: "Hesabım – May Şafak Grup", robots: { index: false } };
 
 export default async function Account() {
   const p = await getProfile();

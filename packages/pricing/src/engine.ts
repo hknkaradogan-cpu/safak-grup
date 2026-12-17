@@ -319,9 +319,8 @@ export function formatTL(amount: number): string {
 // ---------------------------------------------------------------- Tek başına hizmet (halı, koltuk, perde, cila)
 function quoteSingle(c: Calc, d: SingleInput) {
   const s = SINGLE_SERVICES.find((x) => x.code === d.service);
-  const e = EXTRAS.find((x) => x.code === d.service);
   const q = n(d.quantity);
-  if (!s || !e || !q) return;
-  const unit = c.price(`extra.${e.code}`);
-  c.add(`extra.${e.code}`, `${s.title}: ${tl(q)} ${s.unitLabel} × ${tl(unit)} TL`, q * unit);
+  if (!s || !q) return;
+  const unit = c.price(s.priceKey);
+  c.add(s.priceKey, `${s.title}: ${tl(q)} ${s.unitLabel} × ${tl(unit)} TL${s.code === "yardimci" && q >= 8 ? " (tam gün)" : ""}`, q * unit);
 }

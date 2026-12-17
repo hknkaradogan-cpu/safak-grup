@@ -67,7 +67,7 @@ export default function Profile() {
       </FadeIn>
       <FadeIn delay={120}>
         <Card>
-          <H icon="call">{config?.company.name ?? "Şafak Grup"}</H>
+          <H icon="call">{config?.company.name ?? "May Şafak Grup"}</H>
           {config?.company.phones.map((p, i) => <Btn key={p} kind="gold" icon="call" title={phoneLabel(config.company, i)} onPress={() => tel(p)} style={{ marginBottom: 8 }} />)}
           {config?.company.whatsapp ? <Btn kind="outline" icon="logo-whatsapp" title="WhatsApp" onPress={() => Linking.openURL(`https://wa.me/${config.company.whatsapp.replace(/\D/g, "")}`)} style={{ marginBottom: 8 }} /> : null}
           {config?.company.emails.map((e) => <Btn key={e} kind="outline" icon="mail" title={e} onPress={() => Linking.openURL(`mailto:${e}`)} style={{ marginBottom: 8 }} />)}

@@ -5,7 +5,7 @@ import { loadImages } from "@/lib/pricing-server";
 import { readDocuments } from "@/lib/admin-store";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Referanslarımız ve Müşteri Yorumları – Şafak Grup", description: "Şafak Grup Temizlik müşterilerinin gerçek değerlendirmeleri.", alternates: { canonical: "/referanslar" } };
+export const metadata: Metadata = { title: "Referanslarımız ve Müşteri Yorumları – May Şafak Grup", description: "May Şafak Grup Temizlik müşterilerinin gerçek değerlendirmeleri.", alternates: { canonical: "/referanslar" } };
 
 export default async function References() {
   let reviews: { id: number; rating: number; comment: string | null; display_name: string | null; created_at: string }[] = [];
@@ -49,7 +49,7 @@ export default async function References() {
                 <figure key={r.id} className="card" style={{ margin: 0 }}>
                   <div aria-label={`${r.rating} yıldız`} style={{ color: "var(--gold-600)" }}>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</div>
                   {r.comment && <blockquote style={{ margin: "8px 0" }}>{r.comment}</blockquote>}
-                  <figcaption className="muted">{r.display_name ?? "Şafak Grup müşterisi"}</figcaption>
+                  <figcaption className="muted">{r.display_name ?? "May Şafak Grup müşterisi"}</figcaption>
                 </figure>
               ))}
             </div>
@@ -61,7 +61,7 @@ export default async function References() {
                 {gallery.map((g) => (
                   <figure key={g.id} className="card" style={{ margin: 0, padding: 8 }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={g.url} alt={g.caption ?? "Şafak Grup çalışma fotoğrafı"} loading="lazy" style={{ borderRadius: 10, aspectRatio: "4/3", objectFit: "cover", width: "100%" }} />
+                    <img src={g.url} alt={g.caption ?? "May Şafak Grup çalışma fotoğrafı"} loading="lazy" style={{ borderRadius: 10, aspectRatio: "4/3", objectFit: "cover", width: "100%" }} />
                     {g.caption && <figcaption className="muted" style={{ padding: "8px 4px 2px" }}>{g.caption}</figcaption>}
                   </figure>
                 ))}

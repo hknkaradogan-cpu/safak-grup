@@ -59,7 +59,7 @@ const DEFAULTS: Partial<Record<ServiceCategory, Record<string, unknown>>> = {
 const YESNO = [{ code: "e", label: "Evet" }, { code: "h", label: "Hayır" }] as const;
 
 export default function Fiyat() {
-  const { k } = useLocalSearchParams<{ k?: ServiceCategory }>();
+  const { k, seviye } = useLocalSearchParams<{ k?: ServiceCategory; seviye?: string }>();
   const { config, configError, setDraft } = useApp();
   const [cat, setCat] = useState<ServiceCategory>("ev");
   const [step, setStep] = useState(1);
@@ -69,6 +69,8 @@ export default function Fiyat() {
   const [showErr, setShowErr] = useState(false);
 
   useEffect(() => { if (k && CATS.some((c) => c.code === k)) selectCat(k); }, [k]);
+  // "Detaylı temizlik" kartından gelindiyse seviye hazır seçilir
+  useEffect(() => { if (seviye === "detayli" || seviye === "bos_ev") setHome((h) => ({ ...h, level: seviye })); }, [seviye]);
   function selectCat(c: ServiceCategory) { setCat(c); setStep(1); setShowErr(false); if (c !== "ev") setOther({ ...(DEFAULTS[c] ?? {}) }); }
 
   const input = useMemo<QuoteInput>(() => (cat === "ev" ? { category: "ev", data: { ...home, transportZone: zone } } : ({ category: cat, data: { ...other, transportZone: zone } } as QuoteInput)), [cat, home, other, zone]);

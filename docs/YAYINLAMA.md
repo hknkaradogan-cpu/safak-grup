@@ -15,7 +15,7 @@ Başka bir barındırma firması kullanırsanız: Node.js 20+ destekleyen her su
 1. search.google.com/search-console → **Alan adı ekle** → HTML etiketi yöntemi → kodu `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` olarak girin.
 2. **Site haritaları** → `https://ALAN-ADINIZ/sitemap.xml` gönderin.
 3. **Google İşletme Profili** açın (adres, telefon, çalışma saatleri). Yönetim → Ayarlar'daki şirket bilgileriyle aynı yazın; yerel aramada en büyük etki budur.
-4. "Şafak Grup Temizlik" aramasında çıkmak zaman alır (genelde birkaç hafta); gerçek müşteri yorumları ve doğru işletme bilgisi sıralamayı güçlendirir.
+4. "May Şafak Grup Temizlik" aramasında çıkmak zaman alır (genelde birkaç hafta); gerçek müşteri yorumları ve doğru işletme bilgisi sıralamayı güçlendirir.
 
 ## Mobil uygulama (Expo EAS – Mac gerekmez)
 Hazırlık (bir kez):

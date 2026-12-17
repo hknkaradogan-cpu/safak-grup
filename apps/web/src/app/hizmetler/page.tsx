@@ -4,8 +4,8 @@ import { SERVICES } from "@/lib/site";
 import { PageHead } from "@/components/PageHead";
 
 export const metadata: Metadata = {
-  title: "Temizlik Hizmetlerimiz – Şafak Grup Temizlik",
-  description: "Ev, daire, otel, inşaat sonrası, rezidans, site, ofis ve özel alan temizliği. Şafak Grup temizlik hizmetlerinin tamamı ve online fiyat hesaplama.",
+  title: "Temizlik Hizmetlerimiz – May Şafak Grup Temizlik",
+  description: "Ev, daire, otel, inşaat sonrası, rezidans, site, ofis ve özel alan temizliği. May Şafak Grup temizlik hizmetlerinin tamamı ve online fiyat hesaplama.",
   alternates: { canonical: "/hizmetler" },
 };
 

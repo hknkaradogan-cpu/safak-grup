@@ -1,4 +1,4 @@
-# ŞAFAK GRUP – Temizlik Hizmetleri ve Personel Platformu
+# MAY ŞAFAK GRUP – Temizlik Hizmetleri ve Personel Platformu
 
 > **Temiz Bir Yaşam, Daha Mutlu Yarınlar.**
 

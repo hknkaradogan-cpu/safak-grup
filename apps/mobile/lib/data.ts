@@ -329,3 +329,17 @@ export async function markSgkDone(staffId: string, dateTr: string) {
   const { error } = await supabase.from("staff_insurance").update({ sgk_status: "giris_yapildi", sgk_entry_date: toIso(dateTr) }).eq("staff_id", staffId);
   if (error) throw new Error(error.message);
 }
+
+// ------------------------------------------------------------------ yorumlarım
+export interface MyReview { booking: BookingView; review: { rating: number; comment: string; approved: boolean } | null }
+export async function myReviews(userId: string): Promise<MyReview[]> {
+  if (DEMO) return (await demo.demoMyReviews()).map((x) => ({ booking: fromDemo(x.booking), review: x.review }));
+  const done = (await myBookings(userId)).filter((b) => b.status === "tamamlandi");
+  const { data } = await supabase.from("reviews").select("booking_id, rating, comment, approved").eq("customer_id", userId);
+  return done.map((b) => { const r = (data ?? []).find((x: { booking_id: string }) => x.booking_id === b.id) as { rating: number; comment: string | null; approved: boolean } | undefined; return { booking: b, review: r ? { rating: r.rating, comment: r.comment ?? "", approved: r.approved } : null }; });
+}
+export async function addReview(userId: string, bookingId: string, rating: number, comment: string, displayName: string) {
+  if (DEMO) return demo.demoAddReview(bookingId, rating, comment);
+  const { error } = await supabase.from("reviews").insert({ booking_id: bookingId, customer_id: userId, rating, comment: comment.trim().slice(0, 1000) || null, display_name: displayName });
+  if (error) throw new Error(error.message.includes("duplicate") ? "Bu işe zaten yorum yazdınız." : "Yorum kaydedilemedi.");
+}

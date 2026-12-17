@@ -6,8 +6,8 @@ import { loadPricing } from "@/lib/pricing-server";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Online Temizlik Fiyatı Hesapla – Şafak Grup Temizlik",
-  description: "Evinizin oda tipi, metrekare, cam, banyo ve balkon sayısını girin; Şafak Grup temizlik fiyatınızı kalem kalem anında görün ve online randevu oluşturun.",
+  title: "Online Temizlik Fiyatı Hesapla – May Şafak Grup Temizlik",
+  description: "Evinizin oda tipi, metrekare, cam, banyo ve balkon sayısını girin; May Şafak Grup temizlik fiyatınızı kalem kalem anında görün ve online randevu oluşturun.",
   alternates: { canonical: "/fiyat-hesapla" },
 };
 

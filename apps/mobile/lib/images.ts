@@ -10,4 +10,10 @@ export const DEFAULT_IMAGES: Record<string, ImageSourcePropType> = {
   "ofis-kurumsal-temizlik": require("../assets/images/ofis.jpg"),
   "ozel-temizlik-hizmetleri": require("../assets/images/ozel.jpg"),
   personel: require("../assets/images/personel.jpg"),
+  "hali-yikama": require("../assets/images/hali.jpg"),
+  "koltuk-yikama": require("../assets/images/koltuk.jpg"),
+  "perde-yikama": require("../assets/images/perde.jpg"),
+  "zemin-cilalama": require("../assets/images/cila.jpg"),
+  "detayli-temizlik": require("../assets/images/detayli.jpg"),
+  yardimci: require("../assets/images/yardimci.jpg"),
 };

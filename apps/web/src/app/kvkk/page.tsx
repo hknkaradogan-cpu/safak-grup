@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHead } from "@/components/PageHead";
 
-export const metadata: Metadata = { title: "KVKK Aydınlatma Metni – Şafak Grup", alternates: { canonical: "/kvkk" } };
+export const metadata: Metadata = { title: "KVKK Aydınlatma Metni – May Şafak Grup", alternates: { canonical: "/kvkk" } };
 
 // NOT: Bu metin bir taslaktır. Yayından önce şirket unvanı, adresi ve VERBİS bilgileriyle
 // bir hukuk danışmanına kontrol ettirin.
@@ -13,7 +13,7 @@ export default function Kvkk() {
         <div className="container" style={{ maxWidth: 820 }}>
           <div className="notice notice-warn" style={{ marginBottom: 20 }}>Taslak metin – yayından önce şirket bilgileriyle güncellenmeli ve hukuki kontrolden geçirilmelidir.</div>
           <h2>Veri sorumlusu</h2>
-          <p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusu Şafak Grup Temizlik Hizmetleri&apos;dir (unvan ve adres bilgisi eklenecek).</p>
+          <p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusu May Şafak Grup Temizlik Hizmetleri&apos;dir (unvan ve adres bilgisi eklenecek).</p>
           <h2>İşlenen kişisel veriler</h2>
           <p>Ad soyad, telefon, e-posta, hizmet adresi, konut bilgileri, randevu ve ödeme kayıtları; personel için ayrıca iş takibi kayıtları ve iş fotoğrafları.</p>
           <h2>İşleme amaçları</h2>

@@ -79,7 +79,7 @@ test("şema, seed ve roller", async () => {
   await db.query(`update public.profiles set role = 'personel' where id = $1`, [U.staff]);
 
   const prices = await db.query(`select count(*)::int c from public.price_items`);
-  assert.equal(prices.rows[0].c, 94);
+  assert.equal(prices.rows[0].c, 95);
   const pub = await db.query(`select value from public.settings where key = 'pricing_published'`);
   assert.equal(pub.rows[0].value, false, "örnek fiyatlar yayında olmamalı");
 
@@ -100,7 +100,7 @@ test("şema, seed ve roller", async () => {
   // Anonim kullanıcı fiyatları okuyabilir
   await as(db, "anon", null, async () => {
     const r = await db.query(`select count(*)::int c from public.price_items`);
-    assert.equal(r.rows[0].c, 94);
+    assert.equal(r.rows[0].c, 95);
   });
 
   // ------------------------------------------------ Rezervasyon ve müsaitlik
@@ -244,4 +244,11 @@ test("şema, seed ve roller", async () => {
   assert.equal((await db.query(`select count(*)::int n from public.price_items where key like 'staffhire.%' or key = 'home.materials'`)).rows[0].n, 11);
   await db.query(`insert into public.staff_requests (company_name, contact_name, phone, positions, city, district, start_date, duration_value, duration_unit, daily_hours, shift, materials, materials_note, overtime_hours, estimate)
     values ('Otel A', 'Ali', '05320001122', '[{"position":"temizlik_personeli","count":2}]', 'İstanbul', 'Şişli', current_date + 7, 5, 'gun', 10, 'manuel', '["Cam temizleyici","Mop ve kova"]', 'Endüstriyel süpürge', 2, 17000)`);
+
+  // Push kuyruğu: atama → personele, sohbet → yöneticiye
+  await db.query(`insert into public.push_tokens (token, user_id, platform) values ('ExponentPushToken[staff]', $1, 'android'), ('ExponentPushToken[admin]', $2, 'android')`, [U.staff, U.admin]);
+  const before = (await db.query(`select count(*)::int n from public.notifications_outbox where channel = 'push'`)).rows[0].n;
+  await db.query(`insert into public.chat_messages (staff_id, sender_id, body) values ($1, $1, 'test')`, [U.staff]);
+  const after = (await db.query(`select count(*)::int n from public.notifications_outbox where channel = 'push' and template = 'yeni_mesaj'`)).rows[0].n;
+  assert.ok(after >= 1 && after > 0, "sohbet push kuyruğa girmeli"); assert.ok(before >= 0);
 });

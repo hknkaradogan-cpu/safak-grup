@@ -1,4 +1,5 @@
 // Giriş: Müşteri / Personel / Yönetici ayrı sekmeler, hepsi şifreli
+import { BrandBar } from "@/components/BrandBar";
 import { KScroll } from "@/components/KScroll";
 import { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
@@ -61,6 +62,7 @@ export default function Login() {
 
   return (
     <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <BrandBar />
       {DEMO && <DemoBanner />}
       <Chips options={KINDS.map((k) => ({ ...k }))} value={kind} onChange={(k) => { setKind(k); setMode("giris"); setMsg(null); setIssues({}); }} />
       <FadeIn key={`${kind}-${mode}`}>

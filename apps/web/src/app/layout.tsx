@@ -8,13 +8,13 @@ import { loadCompany } from "@/lib/pricing-server";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Şafak Grup Temizlik | Profesyonel Temizlik ve Personel Hizmetleri", template: "%s" },
+  title: { default: "May Şafak Grup Temizlik | Profesyonel Temizlik ve Personel Hizmetleri", template: "%s" },
   description:
-    "Şafak Grup Temizlik: ev, daire, otel, inşaat sonrası, rezidans ve ofis temizliği. Evinizi tanımlayın, fiyatınızı anında görün, online randevu alın; işletmeniz için personel kiralayın.",
+    "May Şafak Grup Temizlik: ev, daire, otel, inşaat sonrası, rezidans ve ofis temizliği. Evinizi tanımlayın, fiyatınızı anında görün, online randevu alın; işletmeniz için personel kiralayın.",
   applicationName: BRAND,
-  keywords: ["Şafak Grup", "Şafak Grup Temizlik", "temizlik şirketi", "ev temizliği", "ofis temizliği", "inşaat sonrası temizlik", "otel temizliği", "personel kiralama"],
+  keywords: ["May Şafak Grup", "May Şafak Grup Temizlik", "temizlik şirketi", "ev temizliği", "ofis temizliği", "inşaat sonrası temizlik", "otel temizliği", "personel kiralama"],
   alternates: { canonical: "/" },
-  openGraph: { type: "website", locale: "tr_TR", siteName: BRAND, title: "Şafak Grup Temizlik", description: SLOGAN },
+  openGraph: { type: "website", locale: "tr_TR", siteName: BRAND, title: "May Şafak Grup Temizlik", description: SLOGAN },
   robots: { index: true, follow: true },
   verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } : undefined,
 };
@@ -27,8 +27,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     "@id": `${SITE_URL}/#isletme`,
-    name: "Şafak Grup Temizlik Hizmetleri",
-    alternateName: "ŞAFAK GRUP",
+    name: "May Şafak Grup Temizlik Hizmetleri",
+    alternateName: "MAY ŞAFAK GRUP",
     slogan: SLOGAN,
     url: SITE_URL,
     ...(company.phones[0] ? { telephone: company.phones[0] } : {}),

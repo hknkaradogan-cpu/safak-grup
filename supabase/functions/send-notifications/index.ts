@@ -9,12 +9,15 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 const TEXT: Record<string, (p: Record<string, unknown>) => string> = {
-  rezervasyon_alindi: (p) => `Şafak Grup: #${p.code} numaralı randevu talebiniz alındı (${p.day} ${p.slot}). Onaylandığında bilgilendireceğiz.`,
-  durum_onaylandi: (p) => `Şafak Grup: #${p.code} randevunuz onaylandı. Tarih: ${p.day}.`,
-  durum_basladi: (p) => `Şafak Grup: #${p.code} temizliğiniz başladı.`,
-  durum_tamamlandi: (p) => `Şafak Grup: #${p.code} temizliğiniz tamamlandı. Bizi değerlendirmeyi unutmayın!`,
-  durum_iptal: (p) => `Şafak Grup: #${p.code} randevunuz iptal edildi.`,
-  personel_talebi_alindi: () => `Şafak Grup: Personel talebiniz alındı. Ekibimiz teklif ile size dönecek.`,
+  rezervasyon_alindi: (p) => `May Şafak Grup: #${p.code} numaralı randevu talebiniz alındı (${p.day} ${p.slot}). Onaylandığında bilgilendireceğiz.`,
+  durum_onaylandi: (p) => `May Şafak Grup: #${p.code} randevunuz onaylandı. Tarih: ${p.day}.`,
+  durum_basladi: (p) => `May Şafak Grup: #${p.code} temizliğiniz başladı.`,
+  durum_tamamlandi: (p) => `May Şafak Grup: #${p.code} temizliğiniz tamamlandı. Bizi değerlendirmeyi unutmayın!`,
+  durum_iptal: (p) => `May Şafak Grup: #${p.code} randevunuz iptal edildi.`,
+  yeni_randevu: (p) => `Yeni randevun var: #${p.code} (${p.day}). Onaylayıp personel atayın.`,
+  yeni_is: (p) => `Size yeni iş atandı: #${p.code} · ${p.day} · ${p.district ?? ""}`,
+  yeni_mesaj: (p) => (p.from === "personel" ? "Personelden yeni mesaj var." : "Yöneticiden yeni mesaj var."),
+  personel_talebi_alindi: () => `May Şafak Grup: Personel talebiniz alındı. Ekibimiz teklif ile size dönecek.`,
 };
 
 async function sendSms(to: string, text: string) {
@@ -33,7 +36,7 @@ async function sendPush(token: string, text: string) {
   const headers: Record<string, string> = { "content-type": "application/json" };
   const t = Deno.env.get("EXPO_ACCESS_TOKEN");
   if (t) headers.authorization = `Bearer ${t}`;
-  const res = await fetch("https://exp.host/--/api/v2/push/send", { method: "POST", headers, body: JSON.stringify({ to: token, title: "Şafak Grup", body: text }) });
+  const res = await fetch("https://exp.host/--/api/v2/push/send", { method: "POST", headers, body: JSON.stringify({ to: token, title: "May Şafak Grup", body: text }) });
   if (!res.ok) throw new Error(`Expo push HTTP ${res.status}`);
 }
 
@@ -41,7 +44,7 @@ Deno.serve(async () => {
   const { data: jobs } = await sb.from("notifications_outbox").select("*").eq("status", "pending").lt("attempts", 5).limit(50);
   let sent = 0;
   for (const j of jobs ?? []) {
-    const text = (TEXT[j.template] ?? (() => "Şafak Grup bildirimi"))(j.payload ?? {});
+    const text = (TEXT[j.template] ?? (() => "May Şafak Grup bildirimi"))(j.payload ?? {});
     try {
       if (j.channel === "sms") await sendSms(j.recipient, text);
       else if (j.channel === "push") await sendPush(j.recipient, text);

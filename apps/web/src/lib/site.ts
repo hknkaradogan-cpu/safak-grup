@@ -1,8 +1,8 @@
 // Site genel bilgileri ve hizmet sayfası içerikleri (SEO için her sayfa özgün metin içerir)
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-export const BRAND = "ŞAFAK GRUP";
-export const SLOGAN = "Temiz Bir Yaşam, Daha Mutlu Yarınlar.";
+export const BRAND = "MAY ŞAFAK GRUP";
+export const SLOGAN = "Temizlikte Güven, Hizmette Kalite";
 
 export interface ServicePage {
   slug: string;
@@ -25,11 +25,11 @@ export const SERVICES: ServicePage[] = [
     icon: "🏠",
     title: "Ev ve Daire Temizliği",
     short: "Evinizi siz tanımlayın, fiyatınızı anında görün.",
-    seoTitle: "Ev ve Daire Temizliği | Anında Fiyat – Şafak Grup Temizlik",
+    seoTitle: "Ev ve Daire Temizliği | Anında Fiyat – May Şafak Grup Temizlik",
     seoDescription:
-      "Daire, villa, müstakil ev ve dubleks temizliği. Oda sayısı, metrekare, cam ve banyo sayısını girin; Şafak Grup temizlik fiyatınızı anında hesaplasın, online randevu alın.",
+      "Daire, villa, müstakil ev ve dubleks temizliği. Oda sayısı, metrekare, cam ve banyo sayısını girin; May Şafak Grup temizlik fiyatınızı anında hesaplasın, online randevu alın.",
     intro:
-      "Her ev farklıdır. Bu yüzden Şafak Grup'ta fiyat yalnızca oda sayısına bakılarak verilmez. Konut tipinizi, metrekarenizi, cam, banyo, balkon sayınızı ve evinizin mevcut durumunu siz girersiniz; sistem kalem kalem fiyatı gösterir. Standart, detaylı veya boş ev temizliği arasından ihtiyacınıza uygun olanı seçersiniz.",
+      "Her ev farklıdır. Bu yüzden May Şafak Grup'ta fiyat yalnızca oda sayısına bakılarak verilmez. Konut tipinizi, metrekarenizi, cam, banyo, balkon sayınızı ve evinizin mevcut durumunu siz girersiniz; sistem kalem kalem fiyatı gösterir. Standart, detaylı veya boş ev temizliği arasından ihtiyacınıza uygun olanı seçersiniz.",
     includes: ["Toz alma ve silme", "Zemin süpürme ve silme", "Banyo ve tuvalet hijyeni", "Mutfak tezgâh, ocak ve dolap dışı", "Cam ve çerçeve silme", "Kapı, pervaz ve priz temizliği"],
     steps: ["Evinizin özelliklerini girin", "Ek hizmetleri seçin", "Fiyat dökümünü inceleyin", "Uygun gün ve saati seçip randevu oluşturun"],
     faq: [
@@ -44,9 +44,9 @@ export const SERVICES: ServicePage[] = [
     icon: "🛏️",
     title: "Otel Temizliği",
     short: "Oda temizliği, kat görevlisi ve ortak alan hizmeti.",
-    seoTitle: "Otel Temizliği ve Kat Görevlisi Hizmeti – Şafak Grup",
+    seoTitle: "Otel Temizliği ve Kat Görevlisi Hizmeti – May Şafak Grup",
     seoDescription:
-      "Oteller için günlük oda temizliği, kat görevlisi temini ve ortak alan temizliği. Günlük, haftalık veya aylık personel kiralama ile Şafak Grup otel temizlik çözümleri.",
+      "Oteller için günlük oda temizliği, kat görevlisi temini ve ortak alan temizliği. Günlük, haftalık veya aylık personel kiralama ile May Şafak Grup otel temizlik çözümleri.",
     intro:
       "Misafir memnuniyeti temiz bir odayla başlar. Otelinizin oda ve kat sayısına, doluluk durumuna ve ortak alan büyüklüğüne göre günlük oda temizliği veya kat görevlisi desteği sağlıyoruz. Sezonluk yoğunlukta personel ihtiyacınızı günlük, haftalık ya da aylık olarak karşılıyoruz.",
     includes: ["Oda ve banyo temizliği", "Yatak düzeni ve çarşaf değişimi", "Koridor, lobi ve restoran alanları", "Kat görevlisi ve meydancı temini", "Sezonluk ekip desteği"],
@@ -62,9 +62,9 @@ export const SERVICES: ServicePage[] = [
     icon: "🏗️",
     title: "İnşaat Sonrası Temizlik",
     short: "Kaba ve ince temizlik, cam ve cephe.",
-    seoTitle: "İnşaat Sonrası Temizlik | Kaba ve İnce Temizlik – Şafak Grup",
+    seoTitle: "İnşaat Sonrası Temizlik | Kaba ve İnce Temizlik – May Şafak Grup",
     seoDescription:
-      "Yeni bina, daire ve tadilat sonrası kaba ve ince temizlik. Cam, cephe, boya ve harç kalıntısı temizliği için Şafak Grup ekip ve makine desteği.",
+      "Yeni bina, daire ve tadilat sonrası kaba ve ince temizlik. Cam, cephe, boya ve harç kalıntısı temizliği için May Şafak Grup ekip ve makine desteği.",
     intro:
       "İnşaat ve tadilat sonrası alanlarda toz, harç, boya ve silikon kalıntıları özel ekipman ister. Metrekare, daire veya bina sayısı ve kat sayısına göre kaba ve ince temizliği planlıyor, gerektiğinde makine ve ek personel ile işi teslime hazır hale getiriyoruz.",
     includes: ["Moloz ve kaba kir temizliği", "Boya, harç ve silikon kalıntıları", "Cam, doğrama ve cephe temizliği", "Zemin derin temizlik ve cilalama", "Endüstriyel makine kullanımı"],
@@ -77,9 +77,9 @@ export const SERVICES: ServicePage[] = [
     icon: "🏢",
     title: "Rezidans ve Site Temizliği",
     short: "Blok, merdiven, asansör ve ortak alanlar.",
-    seoTitle: "Rezidans ve Site Temizliği | Aylık Personel – Şafak Grup",
+    seoTitle: "Rezidans ve Site Temizliği | Aylık Personel – May Şafak Grup",
     seoDescription:
-      "Site ve rezidanslar için blok, merdiven, asansör ve ortak alan temizliği. Günlük veya aylık sürekli temizlik personeli ile Şafak Grup site yönetimi çözümleri.",
+      "Site ve rezidanslar için blok, merdiven, asansör ve ortak alan temizliği. Günlük veya aylık sürekli temizlik personeli ile May Şafak Grup site yönetimi çözümleri.",
     intro:
       "Site ve rezidans yönetimleri için düzenli, denetlenebilir bir temizlik hizmeti sunuyoruz. Daire ve blok sayısı, ortak alan büyüklüğü ve merdiven-asansör ihtiyacına göre aylık plan çıkarır, isterseniz sahada sürekli çalışan personel görevlendiririz.",
     includes: ["Merdiven ve kat holleri", "Asansör kabini ve kapıları", "Giriş, lobi ve otopark", "Bahçe ve çevre düzeni", "Sürekli saha personeli"],
@@ -92,7 +92,7 @@ export const SERVICES: ServicePage[] = [
     icon: "💼",
     title: "Ofis ve Kurumsal Temizlik",
     short: "Günlük, haftalık veya aylık plan; sürekli personel.",
-    seoTitle: "Ofis ve Kurumsal Temizlik Hizmeti – Şafak Grup",
+    seoTitle: "Ofis ve Kurumsal Temizlik Hizmeti – May Şafak Grup",
     seoDescription:
       "Ofis, plaza ve kurumsal binalar için günlük, haftalık veya aylık temizlik. Metrekare ve çalışan sayısına göre online fiyat, sürekli temizlik personeli temini.",
     intro:
@@ -107,9 +107,9 @@ export const SERVICES: ServicePage[] = [
     icon: "✨",
     title: "Özel Temizlik Hizmetleri",
     short: "Fabrika, AVM, hastane, okul, depo, dış cephe.",
-    seoTitle: "Fabrika, AVM, Hastane ve Endüstriyel Temizlik – Şafak Grup",
+    seoTitle: "Fabrika, AVM, Hastane ve Endüstriyel Temizlik – May Şafak Grup",
     seoDescription:
-      "Fabrika, AVM, hastane, okul, depo, dış cephe ve endüstriyel alanlar için özel temizlik planı. Keşif sonrası Şafak Grup kurumsal teklif.",
+      "Fabrika, AVM, hastane, okul, depo, dış cephe ve endüstriyel alanlar için özel temizlik planı. Keşif sonrası May Şafak Grup kurumsal teklif.",
     intro:
       "Endüstriyel ve özel alanlar kendine özgü hijyen standartları ve güvenlik kuralları gerektirir. Fabrika, AVM, hastane, okul, depo ve dış cephe işlerinde alanı yerinde inceliyor, ekipman ve personel planıyla birlikte kurumsal teklif hazırlıyoruz.",
     includes: ["Fabrika ve üretim alanları", "AVM ve mağaza alanları", "Hastane ve sağlık kuruluşları", "Okul ve eğitim kurumları", "Depo ve lojistik alanları", "Dış cephe ve yüksek cam"],

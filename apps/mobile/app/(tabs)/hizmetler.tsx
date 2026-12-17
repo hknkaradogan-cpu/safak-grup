@@ -51,7 +51,7 @@ function SingleRow() {
   return (
     <View style={{ gap: 10 }}>
       {SINGLES.map((s, i) => {
-        const u = config?.prices[`extra.${s.code}`];
+        const u = config?.prices[s.priceKey];
         return (
           <FadeIn key={s.code} delay={i * 60}>
             <PressScale label={s.title} onPress={() => router.push({ pathname: "/tekil/[code]", params: { code: s.code } })}

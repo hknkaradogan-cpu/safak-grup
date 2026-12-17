@@ -20,3 +20,8 @@ alter table public.staff_requests add column if not exists materials jsonb not n
 alter table public.staff_requests add column if not exists materials_note text check (materials_note is null or char_length(materials_note) <= 1000);
 alter table public.staff_requests add column if not exists overtime_hours numeric(4, 1) not null default 0;
 alter table public.staff_requests add column if not exists estimate numeric(12, 2);
+
+-- Saatlik – günlük yardımcı (saat ücreti)
+insert into public.price_items (key, grp, label, unit, amount, sort)
+values ('single.yardimci', 'Saatlik – günlük yardımcı', 'Yardımcı (saat başı; 8 saat = 1 gün)', 'TL/saat', 250, 41)
+on conflict (key) do nothing;

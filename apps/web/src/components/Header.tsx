@@ -5,15 +5,14 @@ import { NAV } from "@/lib/site";
 
 export function Logo() {
   return (
-    <Link href="/" className="logo" aria-label="Şafak Grup ana sayfa">
-      <span className="logo-mark" aria-hidden>
-        ⌂
-      </span>
+    <Link href="/" className="logo" aria-label="May Şafak Grup ana sayfa">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo.png" alt="" width={44} height={44} className="logo-img" />
       <span>
         <b>
-          ŞAFAK<span>GRUP</span>
+          MAY <span>ŞAFAK</span> GRUP
         </b>
-        <small>Temizlik Hizmetleri</small>
+        <small>Temizlik ve Personel Hizmetleri</small>
       </span>
     </Link>
   );

@@ -42,6 +42,7 @@ interface State {
   documents: DemoDocument[];
   chat: ChatMsg[];
   accessRequests: AccessRequest[];
+  reviews: { id: string; booking_id: string; customer_id: string; rating: number; comment: string; approved: boolean; created_at: string }[];
   insurance: Record<string, InsuranceRecord>;
   /** cüzdan hareketleri */
   walletTx: { account: string; kind: string; amount: number; at: string; note: string }[];
@@ -74,8 +75,9 @@ function fresh(): State {
     walletTx: [],
     chat: [],
     accessRequests: [],
+    reviews: [],
     insurance: {},
-    company: { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", shareUrl: "https://hknkaradogan-cpu.github.io/safak-grup/", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" },
+    company: { name: "MAY ŞAFAK GRUP", slogan: "Temizlikte Güven, Hizmette Kalite", phones: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", shareUrl: "https://hknkaradogan-cpu.github.io/safak-grup/", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" },
     images: [],
     bookings: [],
     staffRequests: [],
@@ -99,7 +101,11 @@ async function st(fresh_ = false): Promise<State> {
     state!.company = { ...f.company, ...state!.company };
     // Eski kayıtları yeni yapıya taşı
     state!.chat ??= [];
+    // Marka: eski önizleme verisindeki isim ve slogan yenilenir
+    if (state!.company.name === "ŞAFAK GRUP") state!.company.name = "MAY ŞAFAK GRUP";
+    if (/Temiz Bir Yaşam/.test(state!.company.slogan)) state!.company.slogan = "Temizlikte Güven, Hizmette Kalite";
     state!.accessRequests ??= [];
+    state!.reviews ??= [];
     state!.insurance ??= {};
     if (state!.company.shareUrl === undefined || /claude\.ai/.test(state!.company.shareUrl)) state!.company.shareUrl = "https://hknkaradogan-cpu.github.io/safak-grup/";
     if (!state!.fullPay) { state!.depositPercent = 100; state!.fullPay = true; }
@@ -338,6 +344,7 @@ export const IMAGE_SLOTS = [
   { slot: "hero", label: "Ana sayfa büyük görsel" }, { slot: "ev-daire-temizligi", label: "Ev ve Daire Temizliği" },
   { slot: "otel-temizligi", label: "Otel Temizliği" }, { slot: "insaat-sonrasi-temizlik", label: "İnşaat Sonrası Temizlik" },
   { slot: "rezidans-site-temizligi", label: "Rezidans ve Site" }, { slot: "ofis-kurumsal-temizlik", label: "Ofis ve Kurumsal" },
+  { slot: "kampanya", label: "Kampanya / duyuru bannerları (ana sayfada kayar)" }, { slot: "yardimci", label: "Saatlik – Günlük Yardımcı" }, { slot: "detayli-temizlik", label: "Detaylı Temizlik" },
   { slot: "zemin-cilalama", label: "Zemin Cilalama" }, { slot: "hali-yikama", label: "Halı Yıkama" },
   { slot: "koltuk-yikama", label: "Koltuk Yıkama" }, { slot: "perde-yikama", label: "Perde Yıkama" },
   { slot: "ozel-temizlik-hizmetleri", label: "Özel Temizlik" }, { slot: "personel", label: "Personel Kiralama" }, { slot: "galeri", label: "Galeri / Referans fotoğrafları" },
@@ -553,4 +560,18 @@ export async function demoMarkSgk(staffId: string, date: string) {
   const u = await me(); if (u.role !== "yonetici") throw new DemoError("Yetkisiz", 403);
   const s = await st(); const r = s.insurance[staffId]; if (!r) throw new DemoError("Personel henüz bilgi göndermedi.");
   r.sgk_status = "giris_yapildi"; r.sgk_entry_date = date; await save();
+}
+
+// ------------------------------------------------------------- yorumlar (önizleme)
+export async function demoMyReviews() {
+  const u = await me(); const s = await st(true);
+  return s.bookings.filter((b) => b.customer_id === u.id && b.status === "tamamlandi").map((b) => ({ booking: b, review: s.reviews.find((r) => r.booking_id === b.id) ?? null }));
+}
+export async function demoAddReview(bookingId: string, rating: number, comment: string) {
+  const u = await me(); const s = await st();
+  const b = s.bookings.find((x) => x.id === bookingId);
+  if (!b || b.customer_id !== u.id || b.status !== "tamamlandi") throw new DemoError("Yalnızca tamamlanan işlerinize yorum yazabilirsiniz.");
+  if (s.reviews.some((r) => r.booking_id === bookingId)) throw new DemoError("Bu işe zaten yorum yazdınız.");
+  if (!(rating >= 1 && rating <= 5)) throw new DemoError("1 ile 5 arasında puan verin.");
+  s.reviews.push({ id: id(), booking_id: bookingId, customer_id: u.id, rating, comment: comment.trim().slice(0, 1000), approved: false, created_at: now() }); await save();
 }
