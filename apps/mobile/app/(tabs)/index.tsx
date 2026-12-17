@@ -69,7 +69,10 @@ export default function Home() {
   const norm = (s: string) => s.toLocaleLowerCase("tr");
   const results = q.trim() ? [...TILES, ...CORP].filter((t) => norm(`${t.title} ${t.keywords}`).includes(norm(q.trim()))) : [];
   const loc = profile?.role === "musteri" && (profile.district || profile.city) ? { a: profile.city || "", b: profile.district || "" } : null;
-  const tileW = (W - 40 - 10) / 2;
+  // Izgara genişliği ekranda ölçülür (telefon ve tarayıcı farklarında 2 sütun bozulmasın)
+  const [gridW, setGridW] = useState(W - 40);
+  const tileW = Math.floor((gridW - 10) / 2) - 1;
+  const corpW = Math.min(300, Math.round(W * 0.74));
   const helperPrice = config?.prices["single.yardimci"];
 
   return (
@@ -171,7 +174,7 @@ export default function Home() {
 
       {/* Hizmet kartları */}
       <Text style={{ fontSize: 20, fontWeight: "900", color: C.navy800, marginTop: 22, marginBottom: 10, paddingHorizontal: 20 }}>Hizmetlerimiz</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, paddingHorizontal: 20 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10, marginHorizontal: 20 }} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
         {TILES.map((t, i) => {
           const img = uploadedImage(config, t.slot) ?? t.image;
           return (
@@ -180,7 +183,7 @@ export default function Home() {
                 {img ? <Image source={img} style={{ position: "absolute", width: "100%", height: "100%" }} resizeMode="cover" /> : null}
                 <LinearGradient colors={["rgba(7,27,71,0)", "rgba(7,27,71,0.15)", "rgba(7,27,71,0.92)"]} style={{ flex: 1, justifyContent: "flex-end", padding: 10 }}>
                   <View style={{ width: 22, height: 3, borderRadius: 2, backgroundColor: C.gold, marginBottom: 5 }} />
-                  <Text style={{ color: C.white, fontWeight: "900", fontSize: 15 }} numberOfLines={2}>{t.title}</Text>
+                  <Text style={{ color: C.white, fontWeight: "900", fontSize: tileW < 150 ? 13 : 15 }} numberOfLines={3}>{t.title}</Text>
                 </LinearGradient>
               </PressScale>
             </FadeIn>
@@ -189,13 +192,8 @@ export default function Home() {
       </View>
 
       <Text style={{ fontSize: 18, fontWeight: "900", color: C.navy800, marginTop: 22, marginBottom: 10, paddingHorizontal: 20 }}>Kurumsal hizmetler</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
-        {CORP.map((t) => (
-          <PressScale key={t.title} label={t.title} onPress={() => router.push(t.href)} style={{ width: 150, height: 110, borderRadius: 16, overflow: "hidden", backgroundColor: C.navy800 }}>
-            {imageFor(config, t.slot) ? <Image source={imageFor(config, t.slot)!} style={{ position: "absolute", width: "100%", height: "100%" }} resizeMode="cover" /> : null}
-            <LinearGradient colors={["rgba(7,27,71,0.05)", "rgba(7,27,71,0.9)"]} style={{ flex: 1, justifyContent: "flex-end", padding: 8 }}><Text style={{ color: C.white, fontWeight: "900" }}>{t.title}</Text></LinearGradient>
-          </PressScale>
-        ))}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={corpW + 12} decelerationRate="fast" contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
+        {CORP.map((t) => <CorpCard key={t.title} t={t} w={corpW} source={imageFor(config, t.slot)} />)}
       </ScrollView>
 
       <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 20, marginTop: 18 }}>
@@ -224,5 +222,22 @@ export default function Home() {
         </View>
       )}
     </ScrollView>
+  );
+}
+
+/** Kurumsal hizmet kartı: 16:9 fotoğraf, altta lacivert geçişli beyaz başlık. Görsel yüklenemezse lacivert yedek görünüm. */
+function CorpCard({ t, w, source }: { t: Tile; w: number; source?: ImageSourcePropType }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <PressScale label={t.title} onPress={() => router.push(t.href)} style={{ width: w, height: Math.round((w * 9) / 16), borderRadius: 18, overflow: "hidden", backgroundColor: C.navy800, shadowColor: C.navy900, shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 }}>
+      {source && !failed ? (
+        <Image source={source} onError={() => setFailed(true)} resizeMode="cover" accessibilityIgnoresInvertColors style={{ position: "absolute", width: "100%", height: "100%" }} />
+      ) : (
+        <LinearGradient colors={[C.navy700, C.navy900]} style={{ position: "absolute", width: "100%", height: "100%" }} />
+      )}
+      <LinearGradient colors={["rgba(7,27,71,0)", "rgba(7,27,71,0.25)", "rgba(7,27,71,0.85)"]} locations={[0.45, 0.65, 1]} style={{ flex: 1, justifyContent: "flex-end", padding: 14 }}>
+        <Text style={{ color: C.white, fontWeight: "900", fontSize: 17, textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 4 }} numberOfLines={1}>{t.title}</Text>
+      </LinearGradient>
+    </PressScale>
   );
 }
