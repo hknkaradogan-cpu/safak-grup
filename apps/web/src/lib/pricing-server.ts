@@ -53,4 +53,9 @@ export async function loadImages(): Promise<SiteImage[]> {
   }
 }
 
-export const imageFor = (images: SiteImage[], slot: string) => images.filter((i) => i.slot === slot).at(-1)?.url;
+const DEFAULTS: Record<string, string> = {
+  hero: "/images/hero.jpg", "ev-daire-temizligi": "/images/ev.jpg", "otel-temizligi": "/images/otel.jpg", "insaat-sonrasi-temizlik": "/images/insaat.jpg",
+  "rezidans-site-temizligi": "/images/rezidans.jpg", "ofis-kurumsal-temizlik": "/images/ofis.jpg", "ozel-temizlik-hizmetleri": "/images/ozel.jpg", personel: "/images/personel.jpg",
+};
+/** Yüklenen fotoğraf; yoksa hazır illüstrasyon */
+export const imageFor = (images: SiteImage[], slot: string) => images.filter((i) => i.slot === slot).at(-1)?.url ?? DEFAULTS[slot];

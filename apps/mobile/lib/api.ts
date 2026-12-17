@@ -1,12 +1,23 @@
 // Web sunucusundaki ortak API (fiyat, müsaitlik, rezervasyon, personel talebi)
 import type { PriceTable } from "@safak/pricing";
-import { API_URL, supabase } from "./supabase";
+import type { ImageSourcePropType } from "react-native";
+import { DemoError, demoApi } from "./demo";
+import { DEFAULT_IMAGES } from "./images";
+import { API_URL, DEMO, supabase } from "./supabase";
 
 export class ApiError extends Error {
   constructor(message: string, public status: number, public issues?: Record<string, string>) { super(message); }
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (DEMO) {
+    try {
+      return (await demoApi(path, init)) as T;
+    } catch (e) {
+      if (e instanceof DemoError) throw new ApiError(e.message, e.status, e.issues);
+      throw e;
+    }
+  }
   if (!API_URL) throw new ApiError("Uygulama yapılandırılmadı (EXPO_PUBLIC_API_URL).", 0);
   const { data } = await supabase.auth.getSession();
   const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
@@ -36,7 +47,11 @@ export interface AppConfig {
 export interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string }
 export interface SiteImage { id: string; slot: string; url: string; caption?: string }
 /** Göreli adresleri (önizleme modu) tam adrese çevirir */
-export const absUrl = (u: string) => (u.startsWith("http") ? u : `${API_URL}${u}`);
-export const imageFor = (c: AppConfig | null, slot: string) => { const u = c?.images?.filter((i) => i.slot === slot).at(-1)?.url; return u ? absUrl(u) : undefined; };
+export const absUrl = (u: string) => (/^(https?|file|content|blob|data|ph):/.test(u) ? u : `${API_URL}${u}`);
+/** Yüklenen fotoğraf, yoksa varsayılan illüstrasyon */
+export const imageFor = (c: AppConfig | null, slot: string): ImageSourcePropType | undefined => {
+  const u = c?.images?.filter((i) => i.slot === slot).at(-1)?.url;
+  return u ? { uri: absUrl(u) } : DEFAULT_IMAGES[slot];
+};
 
 export const fetchConfig = () => api<AppConfig>("/api/config");

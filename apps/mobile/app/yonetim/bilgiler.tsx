@@ -61,7 +61,7 @@ export default function CompanyInfo() {
         <Field label="Açık adres" multiline value={c.address} onChangeText={(v) => setC({ ...c, address: v })} />
       </Card>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
-      <Btn kind="gold" title="Kaydet" onPress={save} loading={busy} />
+      <Btn kind="gold" icon="save" title="Kaydet" onPress={save} loading={busy} />
     </ScrollView>
   );
 }

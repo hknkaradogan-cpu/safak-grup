@@ -1,18 +1,23 @@
 // Fiyat hesaplama sihirbazı: 1) Bilgiler  2) Ek hizmetler  3) Sonuç
 import { useEffect, useMemo, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
-import { ScrollView, Text, View } from "react-native";
+import { Image, ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import {
   CONDITIONS, EXTRAS, LEVELS, RESIDENCE_TYPES, ROOM_TYPES, calculateQuote, formatTL,
   type HomeInput, type QuoteInput, type ServiceCategory,
 } from "@safak/pricing";
-import { Btn, Card, Chips, H, Muted, Notice, Stepper } from "@/components/ui";
+import { CountUp, Confetti, FadeIn } from "@/components/fx";
+import { Btn, Card, Chips, DemoBanner, H, Muted, Notice, Stepper } from "@/components/ui";
+import { imageFor } from "@/lib/api";
+import { SERVICES } from "@/lib/services";
+import { DEMO } from "@/lib/supabase";
 import { useApp } from "@/lib/store";
 import { C } from "@/lib/theme";
 
-const CATS: { code: ServiceCategory; label: string }[] = [
-  { code: "ev", label: "Ev / Daire" }, { code: "otel", label: "Otel" }, { code: "insaat", label: "İnşaat" },
-  { code: "rezidans", label: "Site" }, { code: "ofis", label: "Ofis" }, { code: "ozel", label: "Özel" },
+const CATS: { code: ServiceCategory; label: string; icon: "home" | "bed" | "construct" | "business" | "briefcase" | "sparkles" }[] = [
+  { code: "ev", label: "Ev / Daire", icon: "home" }, { code: "otel", label: "Otel", icon: "bed" }, { code: "insaat", label: "İnşaat", icon: "construct" },
+  { code: "rezidans", label: "Site", icon: "business" }, { code: "ofis", label: "Ofis", icon: "briefcase" }, { code: "ozel", label: "Özel", icon: "sparkles" },
 ];
 
 // Ev dışındaki kategoriler için alan tanımları (aynı fiyat motoru kullanılır)
@@ -80,6 +85,7 @@ export default function Fiyat() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      {DEMO && <DemoBanner />}
       <Chips options={CATS} value={cat} onChange={selectCat} />
       <View style={{ flexDirection: "row", justifyContent: "center", gap: 28, marginVertical: 12 }}>
         {["Bilgiler", "Ek Hizmetler", "Sonuç"].map((t, i) => (
@@ -90,25 +96,30 @@ export default function Fiyat() {
         ))}
       </View>
 
+      {step === 1 && (
+        <FadeIn key={`img-${cat}`}>
+          <Image source={imageFor(config, SERVICES.find((x) => x.code === cat)!.slug)!} style={{ width: "100%", height: 150, borderRadius: 18, marginBottom: 12 }} resizeMode="cover" />
+        </FadeIn>
+      )}
       {step === 1 && cat === "ev" && (
         <Card>
-          <H>Dairenizin özellikleri</H>
+          <H icon="home">Dairenizin özellikleri</H>
           <Text style={{ fontWeight: "600" }}>Konut tipi</Text>
           <Chips options={RESIDENCE_TYPES} value={home.residenceType} onChange={(v) => set("residenceType", v)} />
           {err("residenceType") && <Text style={{ color: C.err }}>{err("residenceType")}</Text>}
           <Text style={{ fontWeight: "600", marginTop: 8 }}>Oda tipi</Text>
           <Chips options={ROOM_TYPES.map((r) => ({ code: r, label: r === "5+1" ? "5+1 ve üzeri" : r }))} value={home.roomType} onChange={(v) => setHome((h) => ({ ...h, roomType: v, bedroomCount: h.bedroomCount ?? Number(v.split("+")[0]) }))} />
           {err("roomType") && <Text style={{ color: C.err }}>{err("roomType")}</Text>}
-          <Stepper label="Metrekare" value={home.squareMeters} min={10} max={2000} step={5} suffix=" m²" onChange={(v) => set("squareMeters", v)} error={err("squareMeters")} />
-          <Stepper label="Salon sayısı" value={home.salonCount} max={5} onChange={(v) => set("salonCount", v)} />
-          <Stepper label="Yatak odası" value={home.bedroomCount} max={10} onChange={(v) => set("bedroomCount", v)} />
-          <Stepper label="Diğer oda" value={home.otherRoomCount} max={10} onChange={(v) => set("otherRoomCount", v)} />
-          <Stepper label="Cam sayısı" value={home.windowCount} max={60} onChange={(v) => set("windowCount", v)} />
-          <Stepper label="Banyo sayısı" value={home.bathroomCount} max={8} onChange={(v) => set("bathroomCount", v)} error={err("bathroomCount")} />
-          <Stepper label="Tuvalet sayısı" value={home.toiletCount} max={8} onChange={(v) => set("toiletCount", v)} error={err("toiletCount")} />
-          <Stepper label="Balkon sayısı" value={home.balconyCount} max={8} onChange={(v) => set("balconyCount", v)} />
-          <Stepper label="Mutfak sayısı" value={home.kitchenCount} max={4} onChange={(v) => set("kitchenCount", v)} error={err("kitchenCount")} />
-          <Stepper label="Bulunduğu kat" value={home.floor} max={60} onChange={(v) => set("floor", v)} error={err("floor")} />
+          <Stepper label="Metrekare" icon="resize" value={home.squareMeters} min={10} max={2000} step={5} suffix=" m²" onChange={(v) => set("squareMeters", v)} error={err("squareMeters")} />
+          <Stepper label="Salon sayısı" icon="tv-outline" value={home.salonCount} max={5} onChange={(v) => set("salonCount", v)} />
+          <Stepper label="Yatak odası" icon="bed-outline" value={home.bedroomCount} max={10} onChange={(v) => set("bedroomCount", v)} />
+          <Stepper label="Diğer oda" icon="cube-outline" value={home.otherRoomCount} max={10} onChange={(v) => set("otherRoomCount", v)} />
+          <Stepper label="Cam sayısı" icon="browsers-outline" value={home.windowCount} max={60} onChange={(v) => set("windowCount", v)} />
+          <Stepper label="Banyo sayısı" icon="water-outline" value={home.bathroomCount} max={8} onChange={(v) => set("bathroomCount", v)} error={err("bathroomCount")} />
+          <Stepper label="Tuvalet sayısı" icon="water" value={home.toiletCount} max={8} onChange={(v) => set("toiletCount", v)} error={err("toiletCount")} />
+          <Stepper label="Balkon sayısı" icon="sunny-outline" value={home.balconyCount} max={8} onChange={(v) => set("balconyCount", v)} />
+          <Stepper label="Mutfak sayısı" icon="restaurant-outline" value={home.kitchenCount} max={4} onChange={(v) => set("kitchenCount", v)} error={err("kitchenCount")} />
+          <Stepper label="Bulunduğu kat" icon="layers-outline" value={home.floor} max={60} onChange={(v) => set("floor", v)} error={err("floor")} />
           <Text style={{ fontWeight: "600", marginTop: 10 }}>Asansör var mı?</Text>
           <Chips options={[...YESNO]} value={home.hasElevator === undefined ? undefined : home.hasElevator ? "e" : "h"} onChange={(v) => set("hasElevator", v === "e")} />
           {err("hasElevator") && <Text style={{ color: C.err }}>{err("hasElevator")}</Text>}
@@ -126,7 +137,7 @@ export default function Fiyat() {
 
       {step === 1 && cat !== "ev" && (
         <Card>
-          <H>{CATS.find((c) => c.code === cat)?.label} bilgileri</H>
+          <H icon={CATS.find((c) => c.code === cat)?.icon}>{CATS.find((c) => c.code === cat)?.label} bilgileri</H>
           {FORMS[cat]?.map((f) =>
             f.kind === "num" ? (
               <Stepper key={f.key} label={f.label} value={other[f.key] as number | undefined} max={f.max ?? 100} step={f.step ?? 1} onChange={(v) => setOther({ ...other, [f.key]: v })} error={err(f.key)} />
@@ -147,7 +158,7 @@ export default function Fiyat() {
 
       {step === 2 && (
         <Card>
-          <H>Ek hizmetler</H>
+          <H icon="add-circle">Ek hizmetler</H>
           {EXTRAS.map((e) => {
             const p = config.prices[`extra.${e.code}`];
             const perUnit = e.unit !== "TL";
@@ -163,15 +174,17 @@ export default function Fiyat() {
       )}
 
       {step === 3 && (
+        <FadeIn>
         <Card>
           {quote.quoteOnly ? (
             <><H>Keşif sonrası teklif</H><Muted>Bu alanlarda fiyat yerinde keşif sonrası belirlenir. Keşif randevusu oluşturun.</Muted></>
           ) : (
             <>
-              <View style={{ backgroundColor: "#e9f9ef", padding: 10, borderRadius: 10, alignItems: "center" }}>
-                <Text style={{ color: C.ok, fontWeight: "800", fontSize: 18 }}>✓ {config.published ? "Fiyatınız Hazır!" : "Tahmini fiyatınız"}</Text>
+              <View style={{ backgroundColor: "#e9f9ef", padding: 10, borderRadius: 12, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="checkmark-circle" size={24} color={C.ok} />
+                <Text style={{ color: C.ok, fontWeight: "900", fontSize: 19 }}>{config.published ? "Fiyatınız Hazır!" : "Tahmini fiyatınız hazır!"}</Text>
               </View>
-              <Text style={{ fontSize: 40, fontWeight: "900", color: C.navy800, textAlign: "center", marginVertical: 10 }}>{formatTL(quote.total)}</Text>
+              <CountUp value={quote.total} style={{ fontSize: 44, fontWeight: "900", color: C.navy800, textAlign: "center", marginVertical: 10 }} />
               {cat === "ev" && <Text style={{ textAlign: "center", fontWeight: "700" }}>{home.roomType} {RESIDENCE_TYPES.find((r) => r.code === home.residenceType)?.label} | {home.squareMeters} m²</Text>}
               {!config.published && <Notice>Tarifemiz henüz kesinleşmedi. Tutar bilgi amaçlıdır; kesin fiyat randevu onayında bildirilir.</Notice>}
               <H>Fiyat detayları</H>
@@ -181,9 +194,12 @@ export default function Fiyat() {
                 </View>
               ))}
               <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 10 }}><Text style={{ fontWeight: "800" }}>Toplam</Text><Text style={{ fontWeight: "900" }}>{formatTL(quote.total)}</Text></View>
+              {cat === "ev" && <Image source={imageFor(config, "hero")!} style={{ width: "100%", height: 150, borderRadius: 14, marginTop: 6 }} resizeMode="cover" />}
             </>
           )}
+          <Confetti run={!quote.quoteOnly} />
         </Card>
+        </FadeIn>
       )}
 
       {showErr && quote.issues.length > 0 && <Notice kind="err">{quote.issues.map((i) => `• ${i.message}`).join("\n")}</Notice>}
@@ -191,16 +207,16 @@ export default function Fiyat() {
       {step < 3 && !quote.quoteOnly && (
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <Muted>{config.published ? "Ara toplam" : "Tahmini ara toplam"}</Muted>
-          <Text style={{ fontSize: 22, fontWeight: "900", color: C.navy800 }}>{formatTL(quote.total)}</Text>
+          <CountUp value={quote.total} duration={400} style={{ fontSize: 22, fontWeight: "900", color: C.navy800 }} />
         </View>
       )}
       <View style={{ gap: 10 }}>
         {step < 3 ? (
-          <Btn title={step === 1 && cat === "ev" ? "Devam →" : "Fiyatı Hesapla →"} onPress={next} />
+          <Btn icon={step === 1 && cat === "ev" ? "arrow-forward" : "calculator"} title={step === 1 && cat === "ev" ? "Devam" : "Fiyatı Hesapla"} onPress={next} />
         ) : (
-          <Btn kind="navy" title="📅 Randevu Oluştur" onPress={() => { setDraft(input); router.push("/rezervasyon"); }} />
+          <Btn kind="navy" icon="calendar" title="Randevu Oluştur" onPress={() => { setDraft(input); router.push("/rezervasyon"); }} />
         )}
-        {step > 1 && <Btn kind="outline" title="← Geri" onPress={() => setStep(cat === "ev" ? step - 1 : 1)} />}
+        {step > 1 && <Btn kind="outline" icon="arrow-back" title="Geri" onPress={() => setStep(cat === "ev" ? step - 1 : 1)} />}
       </View>
     </ScrollView>
   );

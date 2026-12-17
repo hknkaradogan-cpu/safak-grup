@@ -1,27 +1,32 @@
 // Uygulama durumu: oturum, profil, güncel tarife ve hesaplama taslağı
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
 import type { QuoteInput } from "@safak/pricing";
 import { fetchConfig, type AppConfig } from "./api";
-import { supabase } from "./supabase";
+import { demoSignIn, demoSignOut, demoUser, type Role } from "./demo";
+import { DEMO, supabase } from "./supabase";
 
-type Role = "musteri" | "personel" | "ekip_sefi" | "yonetici";
-interface Profile { id: string; role: Role; full_name: string | null; phone: string | null }
+export interface Profile { id: string; role: Role; full_name: string | null; phone: string | null }
 interface Ctx {
-  session: Session | null;
+  /** Giriş yapmış kullanıcının kimliği (yoksa null) */
+  userId: string | null;
+  email: string | null;
   profile: Profile | null;
   config: AppConfig | null;
   configError: string | null;
   reloadConfig: () => Promise<void>;
   draft: QuoteInput | null;
   setDraft: (d: QuoteInput | null) => void;
+  /** Önizleme sürümünde rol seçerek giriş */
+  demoLogin: (r: Role) => Promise<void>;
+  signOut: () => Promise<void>;
 }
 
 const AppCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useApp = () => useContext(AppCtx);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
@@ -31,7 +36,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const c = await fetchConfig();
       setConfig(c);
-      setConfigError(c.error ?? null);
+      setConfigError(DEMO ? null : c.error ?? null);
     } catch (e) {
       setConfigError((e as Error).message);
     }
@@ -39,17 +44,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     reloadConfig();
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    if (DEMO) {
+      demoUser().then((u) => {
+        if (!u) return;
+        setUserId(`demo-${u.role}`); setProfile({ id: `demo-${u.role}`, role: u.role, full_name: u.full_name, phone: u.phone });
+      });
+      return;
+    }
+    const apply = (uid: string | null, mail: string | null) => { setUserId(uid); setEmail(mail); };
+    supabase.auth.getSession().then(({ data }) => apply(data.session?.user.id ?? null, data.session?.user.email ?? null));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => apply(s?.user.id ?? null, s?.user.email ?? null));
     // Yönetici fiyat değiştirince uygulama yeni tarifeyi otomatik alır
     const ch = supabase.channel("prices").on("postgres_changes", { event: "*", schema: "public", table: "price_items" }, reloadConfig).subscribe();
     return () => { data.subscription.unsubscribe(); supabase.removeChannel(ch); };
   }, [reloadConfig]);
 
   useEffect(() => {
-    if (!session) { setProfile(null); return; }
-    supabase.from("profiles").select("id, role, full_name, phone").eq("id", session.user.id).single().then(({ data }) => setProfile(data as Profile));
-  }, [session]);
+    if (DEMO) return;
+    if (!userId) { setProfile(null); return; }
+    supabase.from("profiles").select("id, role, full_name, phone").eq("id", userId).single().then(({ data }) => setProfile(data as Profile));
+  }, [userId]);
 
-  return <AppCtx.Provider value={{ session, profile, config, configError, reloadConfig, draft, setDraft }}>{children}</AppCtx.Provider>;
+  const demoLogin = useCallback(async (r: Role) => {
+    const u = await demoSignIn(r);
+    setUserId(`demo-${r}`); setProfile({ id: `demo-${r}`, role: r, full_name: u.full_name, phone: u.phone });
+  }, []);
+  const signOut = useCallback(async () => {
+    if (DEMO) { await demoSignOut(); setUserId(null); setProfile(null); return; }
+    await supabase.auth.signOut();
+  }, []);
+
+  return <AppCtx.Provider value={{ userId, email, profile, config, configError, reloadConfig, draft, setDraft, demoLogin, signOut }}>{children}</AppCtx.Provider>;
 }

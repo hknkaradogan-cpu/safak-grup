@@ -1,33 +1,43 @@
 import { router } from "expo-router";
-import { Image, ScrollView, Text } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Image, ScrollView, Text, View } from "react-native";
+import { FadeIn } from "@/components/fx";
+import { Btn, PressScale } from "@/components/ui";
 import { imageFor } from "@/lib/api";
+import { SERVICES } from "@/lib/services";
 import { useApp } from "@/lib/store";
-import { Btn, Card, Muted } from "@/components/ui";
 import { C } from "@/lib/theme";
-
-const SLUG: Record<string, string> = { ev: "ev-daire-temizligi", otel: "otel-temizligi", insaat: "insaat-sonrasi-temizlik", rezidans: "rezidans-site-temizligi", ofis: "ofis-kurumsal-temizlik", ozel: "ozel-temizlik-hizmetleri" };
-const LIST = [
-  ["ev", "🏠 Ev ve Daire Temizliği", "Evinizi tanımlayın, fiyatınızı anında görün."],
-  ["otel", "🛏️ Otel Temizliği", "Oda temizliği, kat görevlisi, ortak alan."],
-  ["insaat", "🏗️ İnşaat Sonrası Temizlik", "Kaba ve ince temizlik, cam ve cephe."],
-  ["rezidans", "🏢 Rezidans ve Site", "Blok, merdiven, asansör, ortak alan."],
-  ["ofis", "💼 Ofis ve Kurumsal", "Günlük, haftalık, aylık; sürekli personel."],
-  ["ozel", "✨ Özel Temizlik", "Fabrika, AVM, hastane, okul, depo, dış cephe."],
-] as const;
 
 export default function Services() {
   const { config } = useApp();
   return (
-    <ScrollView contentContainerStyle={{ padding: 16 }}>
-      {LIST.map(([code, title, sub]) => (
-        <Card key={code}>
-          {imageFor(config, SLUG[code]) ? <Image source={{ uri: imageFor(config, SLUG[code]) }} style={{ width: "100%", height: 150, borderRadius: 10, marginBottom: 10 }} /> : null}
-          <Text style={{ fontSize: 18, fontWeight: "800", color: C.navy800, marginBottom: 4 }}>{title}</Text>
-          <Muted>{sub}</Muted>
-          <Btn kind="outline" title={code === "ozel" ? "Teklif iste" : "Fiyat hesapla"} style={{ marginTop: 12 }} onPress={() => router.push({ pathname: "/fiyat", params: { k: code } })} />
-        </Card>
-      ))}
-      <Card><Text style={{ fontSize: 18, fontWeight: "800", color: C.navy800 }}>👥 Personel Temini</Text><Btn kind="gold" title="Personel talep et" style={{ marginTop: 12 }} onPress={() => router.push("/personel-talebi")} /></Card>
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+      {SERVICES.map((sv, i) => {
+        const img = imageFor(config, sv.slug);
+        return (
+          <FadeIn key={sv.code} delay={i * 70}>
+            <PressScale label={sv.title} onPress={() => router.push({ pathname: "/hizmet/[code]", params: { code: sv.code } })}
+              style={{ backgroundColor: C.white, borderRadius: 20, overflow: "hidden", shadowColor: C.navy900, shadowOpacity: 0.1, shadowRadius: 12, elevation: 3 }}>
+              {img ? <Image source={img} style={{ width: "100%", height: 160 }} /> : null}
+              <View style={{ padding: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: "#fff4d1", alignItems: "center", justifyContent: "center" }}><Ionicons name={sv.icon} size={22} color={C.navy800} /></View>
+                <View style={{ flex: 1 }}><Text style={{ fontSize: 17, fontWeight: "800", color: C.navy800 }}>{sv.title}</Text><Text style={{ color: C.muted }}>{sv.short}</Text></View>
+                <Ionicons name="chevron-forward" size={20} color={C.muted} />
+              </View>
+            </PressScale>
+          </FadeIn>
+        );
+      })}
+      <FadeIn delay={450}>
+        <View style={{ backgroundColor: C.navy800, borderRadius: 20, overflow: "hidden" }}>
+          {imageFor(config, "personel") ? <Image source={imageFor(config, "personel")!} style={{ width: "100%", height: 150 }} /> : null}
+          <View style={{ padding: 16, gap: 10 }}>
+            <Text style={{ color: C.white, fontSize: 18, fontWeight: "900" }}>Personel Temini</Text>
+            <Text style={{ color: "#c9d5ee" }}>Otel, site ve işletmeler için kat görevlisi, temizlik personeli, ekip şefi.</Text>
+            <Btn kind="gold" icon="people" title="Personel talep et" onPress={() => router.push("/personel-talebi")} />
+          </View>
+        </View>
+      </FadeIn>
     </ScrollView>
   );
 }

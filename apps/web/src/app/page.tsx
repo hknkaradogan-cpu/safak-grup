@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SERVICES, SLOGAN } from "@/lib/site";
 import { imageFor, loadImages } from "@/lib/pricing-server";
+import { Icon } from "@/components/Icon";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +20,10 @@ export default async function Home() {
             <p className="lead">Ev, otel, inşaat, ofis ve daha fazlası için Şafak Grup her zaman yanınızda. Evinizi tanımlayın, fiyatınızı anında görün.</p>
             <div className="hero-actions">
               <Link href="/fiyat-hesapla" className="btn btn-gold">
-                ▦ Hemen Fiyat Hesapla
+                <Icon name="calc" size={20} /> Hemen Fiyat Hesapla
               </Link>
               <Link href="/hizmetler" className="btn btn-ghost">
-                Hizmetleri İncele →
+                Hizmetleri İncele <Icon name="arrow" size={18} />
               </Link>
             </div>
             <ul className="checks">
@@ -59,14 +60,8 @@ export default async function Home() {
           <div className="grid grid-6" style={{ marginTop: 24 }}>
             {SERVICES.map((s) => (
               <Link key={s.slug} href={`/hizmetler/${s.slug}`} className="card service-card">
-                {imageFor(images, s.slug) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={imageFor(images, s.slug)} alt={s.title} className="service-photo" loading="lazy" />
-                ) : (
-                  <span className="ico" aria-hidden>
-                    {s.icon}
-                  </span>
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imageFor(images, s.slug)} alt={s.title} className="service-photo" loading="lazy" />
                 <strong>{s.title}</strong>
                 <span className="muted" style={{ fontSize: "0.85rem" }}>
                   {s.short}
@@ -74,14 +69,8 @@ export default async function Home() {
               </Link>
             ))}
             <Link href="/personel-kiralama" className="card service-card">
-              {imageFor(images, "personel") ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={imageFor(images, "personel")} alt="Personel temini" className="service-photo" loading="lazy" />
-              ) : (
-                <span className="ico" aria-hidden>
-                  👥
-                </span>
-              )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={imageFor(images, "personel")} alt="Personel temini" className="service-photo" loading="lazy" />
               <strong>Personel Temini</strong>
               <span className="muted" style={{ fontSize: "0.85rem" }}>
                 Otel ve işletmeler için personel.
@@ -117,19 +106,17 @@ export default async function Home() {
 
       <section className="section">
         <div className="container grid grid-3">
-          {[
-            ["🏠", "Tüm temizlik hizmetleri", "Konuttan endüstriyel alanlara tek adres."],
-            ["🛡️", "Kişisel verileriniz korunur", "Adres ve iletişim bilgileriniz KVKK'ya uygun işlenir."],
-            ["⏱️", "Hızlı randevu", "Müsait saatleri anında görün, dolu saatler seçilemez."],
-            ["👥", "Profesyonel ekip", "Görev, fotoğraf ve iş takibi olan ekipler."],
-            ["📊", "Şeffaf fiyat", "Her kalemi ayrı görün, sürpriz ücret yok."],
-            ["📱", "Mobil uygulama", "Android ve iOS uygulamaları yakında."],
-          ].map(([i, t, d]) => (
-            <div className="card" key={t}>
-              <div style={{ fontSize: 28 }} aria-hidden>
-                {i}
-              </div>
-              <h3 style={{ fontSize: "1.1rem", marginTop: 8 }}>{t}</h3>
+          {([
+            ["home", "Tüm temizlik hizmetleri", "Konuttan endüstriyel alanlara tek adres."],
+            ["shield", "Kişisel verileriniz korunur", "Adres ve iletişim bilgileriniz KVKK'ya uygun işlenir."],
+            ["clock", "Hızlı randevu", "Müsait saatleri anında görün, dolu saatler seçilemez."],
+            ["team", "Profesyonel ekip", "Görev, fotoğraf ve iş takibi olan ekipler."],
+            ["chart", "Şeffaf fiyat", "Her kalemi ayrı görün, sürpriz ücret yok."],
+            ["phone", "Mobil uygulama", "Android ve iOS uygulamaları yakında."],
+          ] as const).map(([i, t, d]) => (
+            <div className="card feature reveal" key={t}>
+              <span className="feature-ico"><Icon name={i} size={26} color="#0a2554" /></span>
+              <h3 style={{ fontSize: "1.1rem", marginTop: 12 }}>{t}</h3>
               <p className="muted" style={{ margin: 0 }}>
                 {d}
               </p>

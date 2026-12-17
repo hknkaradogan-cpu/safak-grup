@@ -2,12 +2,14 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppProvider } from "@/lib/store";
+import { ConfirmProvider } from "@/components/confirm";
 import { C } from "@/lib/theme";
 
 export default function Root() {
   return (
     <SafeAreaProvider>
       <AppProvider>
+        <ConfirmProvider>
         <StatusBar style="light" />
         <Stack screenOptions={{ headerStyle: { backgroundColor: C.navy800 }, headerTintColor: C.white, headerTitleStyle: { fontWeight: "800" }, contentStyle: { backgroundColor: C.bg }, headerBackTitle: "Geri" }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -20,7 +22,11 @@ export default function Root() {
           <Stack.Screen name="yonetim/fiyatlar" options={{ title: "Fiyatları Düzenle" }} />
           <Stack.Screen name="yonetim/fotograflar" options={{ title: "Fotoğraflar" }} />
           <Stack.Screen name="yonetim/bilgiler" options={{ title: "İletişim Bilgileri" }} />
+          <Stack.Screen name="yonetim/rezervasyonlar" options={{ title: "Rezervasyonlar" }} />
+          <Stack.Screen name="yonetim/talepler" options={{ title: "Personel Talepleri" }} />
+          <Stack.Screen name="hizmet/[code]" options={{ title: "Hizmet Detayları" }} />
         </Stack>
+        </ConfirmProvider>
       </AppProvider>
     </SafeAreaProvider>
   );

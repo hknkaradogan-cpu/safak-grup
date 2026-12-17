@@ -1,0 +1,129 @@
+// Ekranların kullandığı tek veri katmanı.
+// Gerçek sürüm: Supabase (yetkiler veritabanında). Önizleme sürümü: lib/demo.ts (cihaz içi).
+import type { PriceLine } from "@safak/pricing";
+import * as demo from "./demo";
+import { DEMO, supabase } from "./supabase";
+
+export interface BookingView {
+  id: string; code: string; category: string; total: number; price_published: boolean; day: string; status: string; slot_label: string;
+  address: string; district: string; city: string; phone: string; note: string | null; price_lines: PriceLine[];
+  events: { status: string; created_at: string }[]; photos: { kind: string; uri: string }[]; assigned: string[];
+  details?: string;
+}
+
+function detailsOf(input: unknown): string | undefined {
+  const d = (input as { data?: Record<string, unknown> })?.data;
+  return typeof d?.roomType === "string" ? `${d.roomType} · ${d.squareMeters ?? "?"} m²` : undefined;
+}
+
+const SEL = "id, code, category, total, price_published, day, status, address, district, city, phone, note, price_lines, input, time_slots(label), booking_events(status, created_at), booking_photos(kind, storage_path), booking_assignments(staff_id)";
+
+async function mapReal(rows: Record<string, any>[], withPhotos: boolean): Promise<BookingView[]> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  return Promise.all(rows.map(async (r) => {
+    let photos: { kind: string; uri: string }[] = [];
+    if (withPhotos && r.booking_photos?.length) {
+      for (const p of r.booking_photos.slice(0, 8)) {
+        const { data } = await supabase.storage.from("is-fotograflari").createSignedUrl(p.storage_path, 900);
+        if (data) photos.push({ kind: p.kind, uri: data.signedUrl });
+      }
+    } else photos = (r.booking_photos ?? []).map((p: { kind: string }) => ({ kind: p.kind, uri: "" }));
+    return {
+      id: r.id, code: r.code, category: r.category, total: Number(r.total), price_published: r.price_published, day: r.day, status: r.status,
+      slot_label: r.time_slots?.label ?? "", address: r.address, district: r.district, city: r.city, phone: r.phone, note: r.note,
+      price_lines: r.price_lines ?? [], events: r.booking_events ?? [], photos, assigned: (r.booking_assignments ?? []).map((a: { staff_id: string }) => a.staff_id),
+      details: detailsOf(r.input),
+    };
+  }));
+}
+
+const fromDemo = (b: demo.DemoBooking): BookingView => ({ ...b, details: detailsOf(b.input) });
+
+// ------------------------------------------------------------------ müşteri
+export async function myBookings(userId: string): Promise<BookingView[]> {
+  if (DEMO) return (await demo.demoBookings()).map(fromDemo);
+  const { data, error } = await supabase.from("bookings").select(SEL).eq("customer_id", userId).order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return mapReal(data ?? [], true);
+}
+export async function cancelBooking(id: string) {
+  if (DEMO) return demo.demoCancel(id);
+  const { error } = await supabase.rpc("customer_cancel_booking", { p_booking: id });
+  if (error) throw new Error(error.message);
+}
+
+// ------------------------------------------------------------------ personel
+export async function staffTasks(userId: string): Promise<BookingView[]> {
+  if (DEMO) return (await demo.demoBookings()).filter((b) => b.assigned.includes(demo.DEMO_STAFF.id)).map(fromDemo).sort((a, b) => a.day.localeCompare(b.day));
+  const { data, error } = await supabase.from("booking_assignments").select(`bookings(${SEL})`).eq("staff_id", userId);
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []).map((x: { bookings: unknown }) => x.bookings).filter(Boolean) as Record<string, unknown>[];
+  return (await mapReal(rows, false)).sort((a, b) => a.day.localeCompare(b.day));
+}
+export async function staffSetStatus(id: string, status: "basladi" | "tamamlandi") {
+  if (DEMO) return demo.demoStaffStatus(id, status);
+  const { error } = await supabase.rpc("staff_set_status", { p_booking: id, p_status: status });
+  if (error) throw new Error(error.message);
+}
+export async function addJobPhoto(id: string, userId: string, kind: "once" | "sonra", asset: { uri: string; mimeType?: string | null }) {
+  if (DEMO) return demo.demoAddPhoto(id, kind, asset.uri);
+  const body = await (await fetch(asset.uri)).arrayBuffer();
+  const path = `${id}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const up = await supabase.storage.from("is-fotograflari").upload(path, body, { contentType: asset.mimeType ?? "image/jpeg" });
+  if (up.error) throw new Error(up.error.message);
+  const { error } = await supabase.from("booking_photos").insert({ booking_id: id, staff_id: userId, kind, storage_path: path });
+  if (error) throw new Error(error.message);
+}
+export async function requestLeave(start: string, end: string, reason: string | null) {
+  if (DEMO) return demo.demoLeave(start, end, reason);
+  const { error } = await supabase.from("leave_requests").insert({ start_date: start, end_date: end, reason });
+  if (error) throw new Error(error.message);
+}
+export async function myLeaves(userId: string) {
+  if (DEMO) return demo.demoLeaves();
+  const { data } = await supabase.from("leave_requests").select("id, start_date, end_date, reason, status").eq("staff_id", userId).order("created_at", { ascending: false });
+  return data ?? [];
+}
+
+// ------------------------------------------------------------------ yönetici
+export async function adminBookings(status: string): Promise<BookingView[]> {
+  if (DEMO) return (await demo.demoBookings()).filter((b) => status === "hepsi" || b.status === status).map(fromDemo);
+  let q = supabase.from("bookings").select(SEL).order("day").limit(200);
+  if (status !== "hepsi") q = q.eq("status", status);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return mapReal(data ?? [], false);
+}
+export async function approveBooking(id: string) {
+  if (DEMO) return demo.demoApprove(id);
+  const { error } = await supabase.from("bookings").update({ status: "onaylandi" }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+export async function adminCancel(id: string) {
+  if (DEMO) return demo.demoCancel(id);
+  const { error } = await supabase.from("bookings").update({ status: "iptal" }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+export async function setFinalTotal(id: string, total: number) {
+  if (DEMO) return demo.demoSetTotal(id, total);
+  const { error } = await supabase.from("bookings").update({ total, price_published: true }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+export async function listStaff(): Promise<{ id: string; full_name: string | null }[]> {
+  if (DEMO) return [demo.DEMO_STAFF];
+  const { data } = await supabase.from("profiles").select("id, full_name").in("role", ["personel", "ekip_sefi"]).order("full_name");
+  return data ?? [];
+}
+export async function assignStaff(id: string, staffId: string) {
+  if (DEMO) return; // önizlemede onaylanan iş örnek personele otomatik atanır
+  const { error } = await supabase.from("booking_assignments").insert({ booking_id: id, staff_id: staffId });
+  if (error) throw new Error(error.message);
+}
+export async function adminStaffRequests() {
+  if (DEMO) return demo.demoStaffRequests();
+  const { data } = await supabase.from("staff_requests").select("*").order("created_at", { ascending: false });
+  return (data ?? []).map((r: Record<string, unknown>) => ({ ...r, companyName: r.company_name, contactName: r.contact_name, startDate: r.start_date, durationValue: r.duration_value, durationUnit: r.duration_unit, dailyHours: r.daily_hours })) as unknown as Awaited<ReturnType<typeof demo.demoStaffRequests>>;
+}
+export async function setStaffRequestStatus(id: string, status: string) {
+  if (DEMO) return demo.demoSetRequestStatus(id, status);
+  await supabase.from("staff_requests").update({ status }).eq("id", id);
+}

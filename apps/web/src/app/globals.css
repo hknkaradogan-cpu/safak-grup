@@ -200,3 +200,11 @@ body { overflow-x: hidden; }
 @media (min-width: 960px) { .mobile-total { display: none; } }
 .hero-photo { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 14px; margin-bottom: 16px; }
 .service-photo { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 10px; }
+.feature-ico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(140deg, #eef3ff, #fff4d1); }
+.service-card { padding: 0 0 16px; overflow: hidden; }
+.service-card .service-photo { border-radius: 0; }
+.service-card strong, .service-card .muted { padding: 0 12px; }
+.card { transition: transform .25s ease, box-shadow .25s ease; }
+.feature:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(3px 3px at 12% 30%, #f5b70a, transparent), radial-gradient(2px 2px at 82% 18%, #fff, transparent), radial-gradient(3px 3px at 64% 76%, #f5b70a, transparent), radial-gradient(2px 2px at 30% 85%, #fff, transparent); animation: twinkle 3.5s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: .25; } to { opacity: .9; } }

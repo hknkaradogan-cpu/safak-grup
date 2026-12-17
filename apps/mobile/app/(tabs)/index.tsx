@@ -1,47 +1,106 @@
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Notice } from "@/components/ui";
-import { useApp } from "@/lib/store";
+import { FadeIn, Twinkle } from "@/components/fx";
+import { DemoBanner, Notice, PressScale, type IconName } from "@/components/ui";
 import { imageFor } from "@/lib/api";
-import { configured } from "@/lib/supabase";
+import { SERVICES } from "@/lib/services";
+import { useApp } from "@/lib/store";
+import { DEMO } from "@/lib/supabase";
 import { C } from "@/lib/theme";
 
-function Big({ icon, title, sub, onPress, gold }: { icon: keyof typeof Ionicons.glyphMap; title: string; sub?: string; onPress: () => void; gold?: boolean }) {
+function Big({ icon, title, sub, onPress, gold }: { icon: IconName; title: string; sub?: string; onPress: () => void; gold?: boolean }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: gold ? C.gold : C.white, borderRadius: 16, paddingVertical: 16, paddingHorizontal: 18, marginBottom: 12, opacity: pressed ? 0.9 : 1, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8, elevation: 3 })}>
-      <Ionicons name={icon} size={28} color={C.navy800} />
-      <View>
-        <Text style={{ fontSize: 18, fontWeight: "800", color: C.navy800 }}>{title}</Text>
-        {sub ? <Text style={{ color: C.navy800, opacity: 0.8 }}>{sub}</Text> : null}
+    <PressScale onPress={onPress} label={title} style={{ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: gold ? C.gold : C.white, borderRadius: 18, paddingVertical: 15, paddingHorizontal: 18, marginBottom: 12, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 4 }}>
+      <View style={{ width: 44, height: 44, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: gold ? "rgba(10,37,84,0.12)" : "#eef3ff" }}>
+        <Ionicons name={icon} size={24} color={C.navy800} />
       </View>
-    </Pressable>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 18, fontWeight: "800", color: C.navy800 }}>{title}</Text>
+        {sub ? <Text style={{ color: C.navy800, opacity: 0.75 }}>{sub}</Text> : null}
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={C.navy800} />
+    </PressScale>
   );
 }
 
 export default function Home() {
   const top = useSafeAreaInsets().top;
   const { profile, configError, config } = useApp();
-  const hero = imageFor(config, "hero");
   const isStaff = profile && profile.role !== "musteri";
+  const hero = imageFor(config, "hero");
   return (
-    <ScrollView style={{ backgroundColor: C.navy900 }} contentContainerStyle={{ flexGrow: 1 }}>
-      <LinearGradient colors={[C.navy900, C.navy700]} style={{ paddingTop: top + 24, paddingHorizontal: 20, paddingBottom: 28, flexGrow: 1 }}>
-        <Text style={{ fontSize: 34, fontWeight: "900", color: C.white, textAlign: "center" }}>ŞAFAK<Text style={{ color: C.gold }}>GRUP</Text></Text>
-        <Text style={{ color: "#c9d5ee", textAlign: "center", letterSpacing: 1 }}>Temizlik Hizmetleri</Text>
-        {hero ? <Image source={{ uri: hero }} style={{ width: "100%", height: 180, borderRadius: 16, marginTop: 20 }} resizeMode="cover" /> : null}
-        <Text style={{ color: C.white, fontSize: 26, fontWeight: "800", marginTop: hero ? 20 : 36, marginBottom: 24 }}>Temiz Bir Yaşam{"\n"}Daha Mutlu Yarınlar…</Text>
-        {!configured && <Notice kind="err">Uygulama yapılandırılmadı: .env dosyasındaki EXPO_PUBLIC_* değerlerini girin.</Notice>}
-        {configured && configError ? <Notice kind="warn">{configError}</Notice> : null}
-        <Big gold icon="calculator" title="Fiyat Hesapla" sub="Hemen teklif al" onPress={() => router.push("/fiyat")} />
-        <Big icon="grid" title="Hizmetlerimiz" onPress={() => router.push("/hizmetler")} />
-        <Big icon="calendar" title="Randevu Oluştur" onPress={() => router.push("/fiyat")} />
-        <Big icon="people" title="Personel Talebi" onPress={() => router.push("/personel-talebi")} />
-        {(profile?.role === "yonetici" || config?.demo) && <Big icon="settings" title="Yönetim" sub="Fiyat · Fotoğraf · İletişim" onPress={() => router.push("/yonetim")} />}
-        {isStaff && <Big icon="briefcase" title="Görevlerim" sub="Personel paneli" onPress={() => router.push("/personel")} />}
+    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 30 }}>
+      <LinearGradient colors={[C.navy900, C.navy700]} style={{ paddingTop: top + 18, paddingHorizontal: 20, paddingBottom: 26, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
+        <Twinkle x="8%" y={top + 40} size={16} />
+        <Twinkle x="86%" y={top + 26} size={22} delay={500} />
+        <Twinkle x="70%" y={top + 250} size={14} delay={900} />
+        <FadeIn>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: C.gold, alignItems: "center", justifyContent: "center" }}><Ionicons name="home" size={22} color={C.navy900} /></View>
+            <View>
+              <Text style={{ fontSize: 24, fontWeight: "900", color: C.white, letterSpacing: 0.3 }}>ŞAFAK<Text style={{ color: C.gold }}>GRUP</Text></Text>
+              <Text style={{ color: "#c9d5ee", fontSize: 12 }}>Temizlik Hizmetleri</Text>
+            </View>
+          </View>
+        </FadeIn>
+        <FadeIn delay={120}>
+          <View style={{ marginTop: 18, borderRadius: 20, overflow: "hidden" }}>
+            {hero ? <Image source={hero} style={{ width: "100%", height: 200 }} resizeMode="cover" accessibilityLabel="Şafak Grup temizlik" /> : null}
+            <LinearGradient colors={["transparent", "rgba(6,26,58,0.88)"]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: 16, paddingTop: 50 }}>
+              <Text style={{ color: C.white, fontSize: 24, fontWeight: "900", lineHeight: 29 }}>Temiz Bir Yaşam{"\n"}<Text style={{ color: C.gold }}>Daha Mutlu Yarınlar…</Text></Text>
+            </LinearGradient>
+          </View>
+        </FadeIn>
+        <View style={{ marginTop: 18 }}>
+          {DEMO && <DemoBanner />}
+          {!DEMO && configError ? <Notice kind="warn">{configError}</Notice> : null}
+          <FadeIn delay={200}><Big gold icon="calculator" title="Fiyat Hesapla" sub="Hemen teklif al" onPress={() => router.push("/fiyat")} /></FadeIn>
+          <FadeIn delay={270}><Big icon="grid" title="Hizmetlerimiz" onPress={() => router.push("/hizmetler")} /></FadeIn>
+          <FadeIn delay={340}><Big icon="calendar" title="Randevu Oluştur" onPress={() => router.push("/fiyat")} /></FadeIn>
+          <FadeIn delay={410}><Big icon="people" title="Personel Talebi" onPress={() => router.push("/personel-talebi")} /></FadeIn>
+          {profile?.role === "yonetici" && <FadeIn delay={480}><Big icon="settings" title="Yönetim" sub="Fiyat · Fotoğraf · Rezervasyon" onPress={() => router.push("/yonetim")} /></FadeIn>}
+          {isStaff && <FadeIn delay={520}><Big icon="briefcase" title="Görevlerim" sub="Personel paneli" onPress={() => router.push("/personel")} /></FadeIn>}
+        </View>
       </LinearGradient>
+
+      <FadeIn delay={300}>
+        <Text style={{ fontSize: 20, fontWeight: "900", color: C.navy800, marginTop: 22, marginBottom: 10, paddingHorizontal: 20 }}>Hizmetlerimiz</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
+          {SERVICES.map((sv) => {
+            const img = imageFor(config, sv.slug);
+            return (
+              <PressScale key={sv.code} label={sv.title} onPress={() => router.push({ pathname: "/hizmet/[code]", params: { code: sv.code } })}
+                style={{ width: 170, backgroundColor: C.white, borderRadius: 18, overflow: "hidden", shadowColor: C.navy900, shadowOpacity: 0.1, shadowRadius: 10, elevation: 3 }}>
+                {img ? <Image source={img} style={{ width: 170, height: 118 }} /> : null}
+                <View style={{ padding: 12, gap: 4 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Ionicons name={sv.icon} size={16} color={C.goldDark} /><Text style={{ fontWeight: "800", color: C.navy800, flex: 1 }} numberOfLines={1}>{sv.title}</Text></View>
+                  <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={2}>{sv.short}</Text>
+                </View>
+              </PressScale>
+            );
+          })}
+        </ScrollView>
+      </FadeIn>
+
+      <FadeIn delay={380} style={{ marginHorizontal: 20, marginTop: 22, backgroundColor: C.white, borderRadius: 18, padding: 18 }}>
+        <Text style={{ fontSize: 18, fontWeight: "900", color: C.navy800, marginBottom: 10 }}>Neden Şafak Grup?</Text>
+        {(["Güvenilir ve profesyonel ekip", "Anında, kalem kalem fiyat", "Kolay online randevu", "İşinizi adım adım takip", "Kurumsal personel çözümleri"]).map((t) => (
+          <View key={t} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 5 }}>
+            <Ionicons name="checkmark-circle" size={22} color={C.gold} /><Text style={{ color: C.ink, fontSize: 15 }}>{t}</Text>
+          </View>
+        ))}
+      </FadeIn>
+
+      {config && (config.company.phones.length > 0 || config.company.emails.length > 0) && (
+        <FadeIn delay={420} style={{ marginHorizontal: 20, marginTop: 14, backgroundColor: C.navy800, borderRadius: 18, padding: 18, gap: 6 }}>
+          <Text style={{ color: C.gold, fontWeight: "900", fontSize: 16 }}>{config.company.name}</Text>
+          {config.company.phones.map((p) => <Text key={p} style={{ color: C.white, fontSize: 16, fontWeight: "700" }}>☎ {p}</Text>)}
+          {config.company.emails.map((e) => <Text key={e} style={{ color: "#c9d5ee" }}>✉ {e}</Text>)}
+        </FadeIn>
+      )}
     </ScrollView>
   );
 }

@@ -1,31 +1,43 @@
-import { router } from "expo-router";
+import { useCallback, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import { Muted, Notice } from "@/components/ui";
+import { ScrollView, Text, View } from "react-native";
+import { FadeIn } from "@/components/fx";
+import { DemoBanner, Muted, Notice, PressScale } from "@/components/ui";
+import { adminBookings, adminStaffRequests } from "@/lib/data";
 import { useApp } from "@/lib/store";
+import { DEMO } from "@/lib/supabase";
 import { C } from "@/lib/theme";
-
-const ITEMS = [
-  { href: "/yonetim/fiyatlar", icon: "pricetags", title: "Fiyatları düzenle", sub: "Tüm fiyatları kendiniz yazın, kaydedin" },
-  { href: "/yonetim/fotograflar", icon: "images", title: "Fotoğraflar", sub: "Ana sayfa, hizmetler ve galeri" },
-  { href: "/yonetim/bilgiler", icon: "call", title: "İletişim bilgileri", sub: "Site adı, telefonlar, e-postalar, adres" },
-] as const;
 
 export default function AdminHome() {
   const { profile, config } = useApp();
-  if (profile?.role !== "yonetici" && !config?.demo) return <View style={{ padding: 16 }}><Notice kind="err">Bu bölüm yalnızca yönetici hesabı içindir.</Notice></View>;
+  const [counts, setCounts] = useState({ pending: 0, requests: 0 });
+  useFocusEffect(useCallback(() => {
+    if (profile?.role !== "yonetici") return;
+    Promise.all([adminBookings("beklemede"), adminStaffRequests()]).then(([b, r]) => setCounts({ pending: b.length, requests: r.filter((x) => x.status === "yeni").length })).catch(() => {});
+  }, [profile]));
+  if (profile?.role !== "yonetici") return <View style={{ padding: 16 }}><Notice kind="err">Bu bölüm yalnızca yönetici hesabı içindir.</Notice></View>;
+  const ITEMS = [
+    { href: "/yonetim/rezervasyonlar", icon: "calendar", title: "Rezervasyonlar", sub: "Onayla, kesin fiyat gir, personel ata", badge: counts.pending },
+    { href: "/yonetim/talepler", icon: "people", title: "Personel talepleri", sub: "İşletmelerden gelen talepler", badge: counts.requests },
+    { href: "/yonetim/fiyatlar", icon: "pricetags", title: "Fiyatları düzenle", sub: "Tüm fiyatları kendiniz yazın, kaydedin" },
+    { href: "/yonetim/fotograflar", icon: "images", title: "Fotoğraflar", sub: "Ana sayfa, hizmetler ve galeri" },
+    { href: "/yonetim/bilgiler", icon: "call", title: "İletişim bilgileri", sub: "Site adı, telefonlar, e-postalar, adres" },
+  ] as const;
   return (
-    <ScrollView contentContainerStyle={{ padding: 16 }}>
-      {config?.demo && <Notice kind="warn">Önizleme modu: veritabanı bağlı değil, değişiklikler geçicidir.</Notice>}
-      {config && <Notice kind={config.published ? "ok" : "warn"}>{config.published ? "✅ Tarife yayında" : "⚠️ Tarife taslak: müşteriler fiyatı 'tahmini' görüyor"}</Notice>}
-      {ITEMS.map((it) => (
-        <Pressable key={it.href} onPress={() => router.push(it.href)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: C.white, padding: 18, borderRadius: 16, marginBottom: 12, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.85 : 1 })}>
-          <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: "#fff4d1", alignItems: "center", justifyContent: "center" }}><Ionicons name={it.icon} size={24} color={C.navy800} /></View>
-          <View style={{ flex: 1 }}><Text style={{ fontSize: 17, fontWeight: "800", color: C.navy800 }}>{it.title}</Text><Muted>{it.sub}</Muted></View>
-          <Ionicons name="chevron-forward" size={22} color={C.muted} />
-        </Pressable>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      {DEMO && <DemoBanner />}
+      {config && <Notice kind={config.published ? "ok" : "warn"}>{config.published ? "Tarife yayında: müşteriler kesin fiyat görüyor." : "Tarife taslak: müşteriler fiyatı 'tahmini' görüyor."}</Notice>}
+      {ITEMS.map((it, i) => (
+        <FadeIn key={it.href} delay={i * 60}>
+          <PressScale label={it.title} onPress={() => router.push(it.href)} style={{ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: C.white, padding: 16, borderRadius: 18, marginBottom: 12, shadowColor: C.navy900, shadowOpacity: 0.08, shadowRadius: 10, elevation: 2 }}>
+            <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: "#fff4d1", alignItems: "center", justifyContent: "center" }}><Ionicons name={it.icon} size={24} color={C.navy800} /></View>
+            <View style={{ flex: 1 }}><Text style={{ fontSize: 17, fontWeight: "800", color: C.navy800 }}>{it.title}</Text><Muted>{it.sub}</Muted></View>
+            {"badge" in it && it.badge ? <View style={{ minWidth: 26, height: 26, borderRadius: 13, backgroundColor: C.err, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}><Text style={{ color: C.white, fontWeight: "900" }}>{it.badge}</Text></View> : <Ionicons name="chevron-forward" size={22} color={C.muted} />}
+          </PressScale>
+        </FadeIn>
       ))}
-      <Muted>Rezervasyon onayı, personel atama ve raporlar için web yönetim panelini kullanın.</Muted>
+      {!DEMO && <Muted>Raporlar, maaşlar ve roller için web yönetim panelini kullanın.</Muted>}
     </ScrollView>
   );
 }

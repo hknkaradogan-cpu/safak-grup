@@ -1,16 +1,18 @@
 // Yönetici: fiyatları telefondan yazıp kaydetme. Kaydedilen fiyat web ve uygulamada hemen geçerli olur.
 import { useEffect, useMemo, useState } from "react";
-import { Alert, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { calculateQuote, formatTL } from "@safak/pricing";
 import { Btn, Card, H, Muted, Notice } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useApp } from "@/lib/store";
+import { useConfirm } from "@/components/confirm";
 import { C } from "@/lib/theme";
 
 interface Row { key: string; grp: string; label: string; unit: string; amount: number }
 
 export default function PriceEditor() {
   const { reloadConfig } = useApp();
+  const ask = useConfirm();
   const [rows, setRows] = useState<Row[]>([]);
   const [published, setPublished] = useState(false);
   const [edits, setEdits] = useState<Record<string, string>>({});
@@ -49,8 +51,8 @@ export default function PriceEditor() {
       try { await api("/api/admin/publish", { method: "POST", body: JSON.stringify({ published: next }) }); setPublished(next); reloadConfig(); }
       catch (e) { setMsg({ kind: "err", text: (e as Error).message }); }
     };
-    if (next) Alert.alert("Tarifeyi yayınla", "Müşteriler fiyatları KESİN fiyat olarak görecek. Emin misiniz?", [{ text: "Vazgeç" }, { text: "Yayınla", onPress: run }]);
-    else run();
+    if (!next) return run();
+    ask("Tarifeyi yayınla", "Müşteriler fiyatları KESİN fiyat olarak görecek. Gerçek maliyetlerinizi girdiniz mi?", { ok: "Yayınla" }).then((y) => { if (y) run(); });
   }
 
   return (
