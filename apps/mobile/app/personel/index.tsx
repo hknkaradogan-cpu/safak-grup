@@ -71,6 +71,7 @@ export default function StaffHome() {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
       {DEMO && <DemoBanner />}
       <Btn kind="gold" icon="chatbubbles" title={unread ? `Yönetici ile sohbet (${unread} yeni)` : "Yönetici ile sohbet"} onPress={() => router.push("/sohbet")} style={{ marginBottom: 10 }} />
+      <Btn kind="outline" icon="shield-checkmark" title="Sigorta bilgilerim (SGK girişi için)" onPress={() => router.push("/bilgilerim")} style={{ marginBottom: 10 }} />
       {profile?.mustChange ? <Notice kind="warn">Yöneticinin verdiği geçici şifreyi kullanıyorsunuz. Lütfen şimdi değiştirin.</Notice> : null}
       {profile?.mustChange ? <Btn kind="outline" icon="key" title="Şifremi değiştir" onPress={() => router.push("/yonetim/hesap")} style={{ marginBottom: 10 }} /> : null}
       <Chips options={[{ code: "bugun", label: "Bugün", icon: "today" }, { code: "yaklasan", label: "Yaklaşan", icon: "calendar" }, { code: "gecmis", label: "Geçmiş", icon: "time" }, { code: "izin", label: "İzin", icon: "airplane" }]} value={tab} onChange={setTab} />

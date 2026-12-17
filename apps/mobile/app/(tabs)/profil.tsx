@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Linking, ScrollView, Text, View } from "react-native";
+import { Linking, Platform, ScrollView, Text, View } from "react-native";
 import { useConfirm } from "@/components/confirm";
 import { FadeIn } from "@/components/fx";
 import { Badge, Btn, Card, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
 import { customerInvite, sendVia } from "@/lib/share";
+import { APP_VERSION, UpdatePrompt } from "@/components/UpdateGate";
+import { BUILD, checkForUpdate, type UpdateInfo } from "@/lib/updater";
 import { resetDemo } from "@/lib/demo";
 import { useApp } from "@/lib/store";
 import { DEMO } from "@/lib/supabase";
@@ -72,7 +74,7 @@ export default function Profile() {
         </Card>
       </FadeIn>
       {DEMO && <Btn kind="danger" icon="refresh" title="Önizleme verilerini sıfırla" onPress={async () => { if (await ask("Sıfırla", "Bu cihazdaki önizleme verileri silinsin mi?", { ok: "Sıfırla", destructive: true })) { await resetDemo(); await signOut(); reloadConfig(); } }} />}
-      <Text style={{ marginTop: 12, color: C.muted, fontSize: 12, textAlign: "center" }}>Sürüm 1.1.0{DEMO ? " · önizleme" : ""}</Text>
+      <UpdateCheck />
       <Card style={{ backgroundColor: "#fff8e1" }}>
         <H icon="share-social">Uygulamayı paylaş</H>
         <Muted>Arkadaşınıza gönderin: açtığı sayfadan Android, iPhone veya web'i seçsin.</Muted>
@@ -82,5 +84,26 @@ export default function Profile() {
         </View>
       </Card>
     </ScrollView>
+  );
+}
+
+/** Sürüm bilgisi + "Güncellemeleri denetle" */
+function UpdateCheck() {
+  const [found, setFound] = useState<UpdateInfo | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  async function check() {
+    setBusy(true); setMsg("");
+    const u = await checkForUpdate();
+    setBusy(false);
+    if (u) setFound(u); else setMsg(Platform.OS === "android" ? "Uygulamanız güncel." : "Web sürümü her açılışta kendiliğinden günceldir.");
+  }
+  return (
+    <View style={{ marginTop: 12, alignItems: "center", gap: 6 }}>
+      <Text style={{ color: C.muted, fontSize: 12 }}>Sürüm {APP_VERSION}{BUILD ? ` (derleme ${BUILD})` : ""}{DEMO ? " · önizleme" : ""}</Text>
+      <Btn kind="outline" icon="refresh" title="Güncellemeleri denetle" onPress={check} loading={busy} />
+      {msg ? <Text style={{ color: C.ok, fontWeight: "700" }}>{msg}</Text> : null}
+      {found ? <UpdatePrompt force={found} onClose={() => setFound(null)} /> : null}
+    </View>
   );
 }

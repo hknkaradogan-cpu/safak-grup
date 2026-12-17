@@ -5,6 +5,7 @@ import { ScrollView, Text, View } from "react-native";
 import { FadeIn } from "@/components/fx";
 import { Btn, Card, Check, Chips, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
 import { DEMO_LOGINS } from "@/lib/demo";
+import { StaffRequestAccess } from "@/components/StaffRequestAccess";
 import { AuthError, useApp, type LoginKind } from "@/lib/store";
 import { DEMO } from "@/lib/supabase";
 import { C } from "@/lib/theme";
@@ -64,9 +65,9 @@ export default function Login() {
       <FadeIn key={`${kind}-${mode}`}>
         <Card>
           <H icon={kind === "yonetici" ? "shield-checkmark" : kind === "personel" ? "briefcase" : mode === "giris" ? "log-in" : "person-add"}>
-            {kind === "yonetici" ? "Yönetici girişi" : kind === "personel" ? (mode === "giris" ? "Personel girişi" : "Personel kaydı") : mode === "giris" ? "Müşteri girişi" : "Müşteri üyeliği"}
+            {kind === "yonetici" ? "Yönetici girişi" : kind === "personel" ? (mode === "giris" ? "Personel girişi" : "Personel hesap talebi") : mode === "giris" ? "Müşteri girişi" : "Müşteri üyeliği"}
           </H>
-          {kind === "personel" && mode === "kayit" && <Muted>Kaydınız yöneticiye iletilir. Onaylandığında görevlerinizi görebilirsiniz.</Muted>}
+          {kind === "personel" && mode === "kayit" ? <StaffRequestAccess onBack={() => { setMode("giris"); setMsg(null); }} /> : <>
           {kind === "musteri" && mode === "kayit" && <Muted>Adresinizi bir kez girin; randevularda otomatik gelsin.</Muted>}
 
           {mode === "giris" ? (
@@ -92,14 +93,15 @@ export default function Login() {
           {msg && <Notice kind={msg.kind === "ok" ? "ok" : "err"}>{msg.text}</Notice>}
           <Btn icon={mode === "giris" ? "log-in" : "checkmark-circle"} title={mode === "giris" ? "Giriş yap" : kind === "personel" ? "Kaydımı gönder" : "Üye ol ve devam et"} onPress={submit} loading={busy} style={{ marginTop: 8 }} />
           {kind !== "yonetici" && (
-            <Btn kind="outline" title={mode === "giris" ? (kind === "personel" ? "Hesabınız yok mu? Personel kaydı" : "Hesabınız yok mu? Üye olun") : "Zaten hesabım var, giriş yap"} onPress={() => { setMode(mode === "giris" ? "kayit" : "giris"); setMsg(null); setIssues({}); }} style={{ marginTop: 10 }} />
+            <Btn kind="outline" title={mode === "giris" ? (kind === "personel" ? "Hesabınız yok mu? Hesap talep edin" : "Hesabınız yok mu? Üye olun") : "Zaten hesabım var, giriş yap"} onPress={() => { setMode(mode === "giris" ? "kayit" : "giris"); setMsg(null); setIssues({}); }} style={{ marginTop: 10 }} />
           )}
+          </>}
         </Card>
       </FadeIn>
       {kind === "musteri" && mode === "giris" && <Btn kind="outline" icon="arrow-forward" title="Üye olmadan devam et (fiyat bak)" onPress={() => router.replace("/")} />}
       {DEMO && kind !== "musteri" && (
         <Notice kind="info">
-          {kind === "yonetici" ? `Önizleme yönetici hesabı: kullanıcı adı "${DEMO_LOGINS.yonetici.username}", şifre "${DEMO_LOGINS.yonetici.password}". Gerçek sürümde kendi şifrenizi belirlersiniz.` : `Önizleme personel hesabı: telefon ${DEMO_LOGINS.personel.phone}, şifre "${DEMO_LOGINS.personel.password}". Yeni personel kaydı yönetici onayı ister.`}
+          {kind === "yonetici" ? `Önizleme yönetici hesabı: kullanıcı adı "${DEMO_LOGINS.yonetici.username}", şifre "${DEMO_LOGINS.yonetici.password}". Gerçek sürümde kendi şifrenizi belirlersiniz.` : `Önizleme personel hesabı: telefon ${DEMO_LOGINS.personel.phone}, şifre "${DEMO_LOGINS.personel.password}". Hesabı olmayan personel "Hesap talep edin" ile yöneticiden ister.`}
         </Notice>
       )}
     </ScrollView>

@@ -224,4 +224,19 @@ test("şema, seed ve roller", async () => {
   await as(db, "authenticated", U.staff, () => db.query(`update public.chat_messages set read_at = now() where sender_id <> $1`, [U.staff]));
   // Tek hizmet kategorisi kabul edilir
   await db.query(`update public.bookings set category = 'tekil' where id = (select id from public.bookings limit 1)`);
+
+  // Hesap talebi: yalnız yönetici okur
+  await db.query(`insert into public.staff_access_requests (full_name, phone, kvkk_consent) values ('Ali Veli', '05320001122', true)`);
+  assert.equal((await as(db, "authenticated", U.admin, () => db.query(`select count(*)::int n from public.staff_access_requests`))).rows[0].n, 1);
+  assert.equal((await as(db, "authenticated", U.staff, () => db.query(`select count(*)::int n from public.staff_access_requests`))).rows[0].n, 0);
+  // Sigorta bilgisi: personel kendi bilgisini gönderir, SGK durumunu kendi değiştiremez
+  await as(db, "authenticated", U.staff, () => db.query(`insert into public.staff_insurance (staff_id, tc_no, birth_date, birth_place, father_name, mother_name, address, emergency_name, emergency_phone, consent_at, sgk_status)
+     values ($1, '10000000146', '1990-01-01', 'Sivas', 'Ali', 'Ayşe', 'Kadıköy Caferağa Mah. No 5', 'Fatma Demir', '05321112233', now(), 'giris_yapildi')`, [U.staff]));
+  assert.equal((await db.query(`select sgk_status from public.staff_insurance where staff_id = $1`, [U.staff])).rows[0].sgk_status, "gonderildi");
+  assert.equal((await as(db, "authenticated", U.cust, () => db.query(`select count(*)::int n from public.staff_insurance`))).rows[0].n, 0);
+  await assert.rejects(as(db, "authenticated", U.cust, () => db.query(`insert into public.staff_insurance (staff_id, tc_no, birth_date, birth_place, father_name, mother_name, address, emergency_name, emergency_phone, consent_at) values ($1, '10000000146', '1990-01-01', 'x', 'x', 'x', 'xxxxxxxxxxx', 'xxx', '05321112233', now())`, [U.staff])));
+  // Yönetici SGK girişini işaretler; kişisel bilgiyi değiştiremez
+  await as(db, "authenticated", U.admin, () => db.query(`update public.staff_insurance set sgk_status = 'giris_yapildi', sgk_entry_date = current_date, tc_no = '10000000145' where staff_id = $1`, [U.staff]));
+  const ins = (await db.query(`select sgk_status, tc_no, sgk_done_by from public.staff_insurance where staff_id = $1`, [U.staff])).rows[0];
+  assert.equal(ins.sgk_status, "giris_yapildi"); assert.equal(ins.tc_no, "10000000146"); assert.equal(ins.sgk_done_by, U.admin);
 });

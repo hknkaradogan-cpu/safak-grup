@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { ScrollView, Text, View } from "react-native";
 import { FadeIn } from "@/components/fx";
 import { Btn, DemoBanner, Muted, Notice, PressScale } from "@/components/ui";
-import { adminBookings, adminStaffRequests, chatUnread, listStaff } from "@/lib/data";
+import { accessRequests, adminBookings, adminStaffRequests, chatUnread, listStaff } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { DEMO } from "@/lib/supabase";
 import { C } from "@/lib/theme";
@@ -14,7 +14,7 @@ export default function AdminHome() {
   const [counts, setCounts] = useState({ pending: 0, requests: 0, staff: 0, chat: 0 });
   useFocusEffect(useCallback(() => {
     if (profile?.role !== "yonetici") return;
-    Promise.all([adminBookings("beklemede"), adminStaffRequests(), listStaff(true), chatUnread(userId ?? "", true)]).then(([b, r, st, ch]) => setCounts({ pending: b.length, requests: r.filter((x) => x.status === "yeni").length, staff: st.filter((x) => !x.approved).length, chat: ch })).catch(() => {});
+    Promise.all([adminBookings("beklemede"), adminStaffRequests(), listStaff(true), chatUnread(userId ?? "", true), accessRequests().catch(() => [])]).then(([b, r, st, ch, ar]) => setCounts({ pending: b.length, requests: r.filter((x) => x.status === "yeni").length, staff: st.filter((x) => !x.approved).length + ar.filter((x) => x.status === "yeni").length, chat: ch })).catch(() => {});
   }, [profile, userId]));
   if (profile?.role !== "yonetici") return <View style={{ padding: 16 }}><Notice kind="err">Bu bölüm yalnızca yönetici hesabı içindir.</Notice><Btn icon="log-in" title="Yönetici girişi" onPress={() => router.replace({ pathname: "/giris", params: { tur: "yonetici" } })} /></View>;
   const ITEMS = [
@@ -22,7 +22,7 @@ export default function AdminHome() {
     { href: "/yonetim/isler", icon: "construct", title: "İşler", sub: "Yapılan işler, personel ve alan alan fotoğraflar" },
     { href: "/yonetim/odemeler", icon: "wallet", title: "Ödemeler", sub: "Güvencede bekleyen, firmaya aktarılan" },
     { href: "/yonetim/sohbetler", icon: "chatbubbles", title: "Sohbet", sub: "Personelle mesajlaşma, görüntülü görüşme", badge: counts.chat },
-    { href: "/yonetim/personeller", icon: "id-card", title: "Personeller", sub: "Personel ekle, uygulamayı gönder, izinler", badge: counts.staff },
+    { href: "/yonetim/personeller", icon: "id-card", title: "Personeller", sub: "Hesap talepleri, personel ekle, sigorta, izinler", badge: counts.staff },
     { href: "/yonetim/talepler", icon: "people", title: "Personel talepleri", sub: "İşletmelerden gelen talepler", badge: counts.requests },
     { href: "/yonetim/fiyatlar", icon: "pricetags", title: "Fiyatları düzenle", sub: "Tüm fiyatları kendiniz yazın, kaydedin" },
     { href: "/yonetim/fotograflar", icon: "images", title: "Fotoğraflar", sub: "Ana sayfa, hizmetler ve galeri" },

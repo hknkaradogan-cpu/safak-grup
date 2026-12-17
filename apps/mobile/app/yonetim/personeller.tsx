@@ -1,10 +1,10 @@
 // Yönetici: personel kayıtlarını onaylama, pasife alma, izin talepleri
-import { useCallback, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
 import { Linking, ScrollView, Text, View } from "react-native";
 import { FadeIn } from "@/components/fx";
 import { Badge, Btn, Card, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
-import { allLeaves, createStaff, listStaff, setLeave, setStaffApproved, type StaffAccount } from "@/lib/data";
+import { accessRequests, allLeaves, createStaff, insuranceStatuses, listStaff, setAccessRequest, setLeave, setStaffApproved, type AccessRequest, type StaffAccount } from "@/lib/data";
 import { sendVia, staffInvite } from "@/lib/share";
 import { staffEmail } from "@safak/pricing";
 import { useApp } from "@/lib/store";
@@ -14,13 +14,36 @@ import { C } from "@/lib/theme";
 export default function StaffAdmin() {
   const [staff, setStaff] = useState<StaffAccount[]>([]);
   const [leaves, setLeaves] = useState<Awaited<ReturnType<typeof allLeaves>>>([]);
-  const load = useCallback(async () => { setStaff(await listStaff(true)); setLeaves(await allLeaves()); }, []);
+  const [reqs, setReqs] = useState<AccessRequest[]>([]);
+  const [ins, setIns] = useState<Record<string, string>>({});
+  const [prefill, setPrefill] = useState<{ full_name: string; phone: string; reqId: string } | null>(null);
+  const load = useCallback(async () => {
+    setStaff(await listStaff(true)); setLeaves(await allLeaves());
+    setReqs(await accessRequests().catch(() => [])); setIns(await insuranceStatuses().catch(() => ({})));
+  }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   const pending = staff.filter((s) => !s.approved);
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       {DEMO && <DemoBanner />}
-      <AddStaff onDone={load} />
+      {reqs.some((r) => r.status === "yeni") && (
+        <Card style={{ borderWidth: 2, borderColor: C.gold }}>
+          <H icon="hand-left">Hesap talepleri ({reqs.filter((r) => r.status === "yeni").length})</H>
+          <Muted>Uygulamayı indirip hesap isteyen personel. "Hesap aç ve gönder" deyin; e-posta ve şifre otomatik oluşur.</Muted>
+          {reqs.filter((r) => r.status === "yeni").map((r) => (
+            <View key={r.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#eef1f7", gap: 6 }}>
+              <Text style={{ fontWeight: "800", color: C.navy800, fontSize: 16 }}>{r.full_name}</Text>
+              <Text style={{ color: C.navy700 }} onPress={() => Linking.openURL(`tel:${r.phone}`)}>☎ {r.phone}{r.city ? ` · ${r.district ? `${r.district}/` : ""}${r.city}` : ""}</Text>
+              {r.note ? <Muted>“{r.note}”</Muted> : null}
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <Btn kind="gold" icon="person-add" title="Hesap aç ve gönder" onPress={() => setPrefill({ full_name: r.full_name, phone: r.phone, reqId: r.id })} style={{ flex: 1 }} />
+                <Btn kind="outline" title="Reddet" onPress={async () => { await setAccessRequest(r.id, "reddedildi"); load(); }} />
+              </View>
+            </View>
+          ))}
+        </Card>
+      )}
+      <AddStaff prefill={prefill} onDone={async () => { if (prefill) { await setAccessRequest(prefill.reqId, "hesap_acildi"); setPrefill(null); } load(); }} />
       <Card>
         <H icon="person-add">Onay bekleyen kayıtlar ({pending.length})</H>
         {pending.length === 0 && <Muted>Onay bekleyen personel kaydı yok.</Muted>}
@@ -37,9 +60,15 @@ export default function StaffAdmin() {
       <Card>
         <H icon="people">Aktif personel</H>
         {staff.filter((s) => s.approved).map((s) => (
-          <View key={s.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#eef1f7", gap: 8 }}>
-            <View style={{ flex: 1 }}><Text style={{ fontWeight: "800", color: C.ink }}>{s.full_name}</Text><Muted>{s.phone}</Muted></View>
-            <Btn kind="outline" title="Pasife al" onPress={async () => { await setStaffApproved(s.id, false); load(); }} style={{ minHeight: 40, paddingVertical: 6 }} />
+          <View key={s.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#eef1f7", gap: 6 }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <View style={{ flex: 1 }}><Text style={{ fontWeight: "800", color: C.ink, fontSize: 16 }}>{s.full_name}</Text><Muted>{s.phone}</Muted></View>
+              <Text style={{ fontSize: 12, fontWeight: "800", color: ins[s.id] === "giris_yapildi" ? C.ok : ins[s.id] ? C.goldDark : C.muted }}>{ins[s.id] === "giris_yapildi" ? "✓ SGK girişi yapıldı" : ins[s.id] ? "● Sigorta bilgisi geldi" : "○ Sigorta bilgisi yok"}</Text>
+            </View>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Btn kind={ins[s.id] === "gonderildi" ? "gold" : "outline"} icon="shield-checkmark" title="Sigorta bilgileri" onPress={() => router.push({ pathname: "/yonetim/sigorta/[id]", params: { id: s.id, ad: s.full_name } })} style={{ flex: 1, minHeight: 40, paddingVertical: 6 }} />
+              <Btn kind="outline" title="Pasife al" onPress={async () => { await setStaffApproved(s.id, false); load(); }} style={{ minHeight: 40, paddingVertical: 6 }} />
+            </View>
           </View>
         ))}
       </Card>
@@ -71,7 +100,7 @@ function tempPassword() {
   return Array.from(b, (x) => abc[x % abc.length]).join("");
 }
 
-function AddStaff({ onDone }: { onDone: () => void }) {
+function AddStaff({ onDone, prefill }: { onDone: () => void; prefill?: { full_name: string; phone: string } | null }) {
   const { config } = useApp();
   const domain = config?.company.staffEmailDomain || "maysafak.com";
   const empty = () => ({ full_name: "", phone: "", email: "", password: tempPassword() });
@@ -80,6 +109,8 @@ function AddStaff({ onDone }: { onDone: () => void }) {
   const [sent, setSent] = useState<ReturnType<typeof empty> | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  // "Hesap aç ve gönder" ile gelen talep formu doldurur
+  useEffect(() => { if (prefill) { setF({ ...empty(), full_name: prefill.full_name, phone: prefill.phone, email: staffEmail(prefill.full_name, domain) }); setEmailEdited(false); setSent(null); } }, [prefill?.full_name, prefill?.phone]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: "phone" | "password") => (v: string) => setF((o) => ({ ...o, [k]: v }));
   // Ad yazıldıkça giriş e-postası kendiliğinden oluşur (elle değiştirilmediyse)
   const setName = (v: string) => setF((o) => ({ ...o, full_name: v, email: emailEdited || !v.trim() ? (v.trim() ? o.email : "") : staffEmail(v, domain) }));

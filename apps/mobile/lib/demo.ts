@@ -3,7 +3,7 @@
 // Ödemeler burada YALNIZCA SİMÜLE edilir: kart bilgisi istenmez, para hareketi olmaz.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
-  CATALOG, calculateQuote, isValidTrPhone, jobAreas, normalizePhone, validateStaffRequest,
+  CATALOG, calculateQuote, isValidTrPhone, jobAreas, validateInsurance, type InsuranceInfo, normalizePhone, validateStaffRequest,
   type PriceLine, type QuoteInput, type StaffRequestInput,
 } from "@safak/pricing";
 import { sha256 } from "./sha256";
@@ -22,6 +22,8 @@ export interface Account {
 }
 export type PayMethod = "kart" | "cuzdan";
 export interface Payment { kind: "kapora" | "kalan" | "aktarim" | "iade" | "yukleme"; amount: number; at: string; method?: PayMethod }
+export interface AccessRequest { id: string; full_name: string; phone: string; city: string; district: string; note: string; status: "yeni" | "hesap_acildi" | "reddedildi"; staff_id?: string; created_at: string }
+export interface InsuranceRecord extends InsuranceInfo { consent_at: string; submitted_at: string; sgk_status: "gonderildi" | "giris_yapildi"; sgk_entry_date?: string }
 export interface ChatMsg { id: string; staff_id: string; sender_id: string; body: string; kind: "metin" | "gorusme"; created_at: string; read_at?: string }
 export interface DemoDocument { id: string; title: string; url: string; kind: "image" | "pdf"; created_at: string }
 export interface DemoBooking {
@@ -39,6 +41,8 @@ interface State {
   images: { id: string; slot: string; url: string }[];
   documents: DemoDocument[];
   chat: ChatMsg[];
+  accessRequests: AccessRequest[];
+  insurance: Record<string, InsuranceRecord>;
   /** cüzdan hareketleri */
   walletTx: { account: string; kind: string; amount: number; at: string; note: string }[];
   /** tam ön ödeme varsayılanına bir kez geçildi */
@@ -69,6 +73,8 @@ function fresh(): State {
     documents: [],
     walletTx: [],
     chat: [],
+    accessRequests: [],
+    insurance: {},
     company: { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", shareUrl: "https://claude.ai/artifact/Hz4bEzCxFqe6CmmA4rb1VE", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" },
     images: [],
     bookings: [],
@@ -93,6 +99,8 @@ async function st(fresh_ = false): Promise<State> {
     state!.company = { ...f.company, ...state!.company };
     // Eski kayıtları yeni yapıya taşı
     state!.chat ??= [];
+    state!.accessRequests ??= [];
+    state!.insurance ??= {};
     if (state!.company.shareUrl === undefined) state!.company.shareUrl = "https://claude.ai/artifact/Hz4bEzCxFqe6CmmA4rb1VE";
     if (!state!.fullPay) { state!.depositPercent = 100; state!.fullPay = true; }
     for (const b of state!.bookings) {
@@ -496,4 +504,49 @@ export async function demoChatSend(staffId: string, body: string, kind: "metin" 
 export async function demoChatUnread() {
   const u = await me(); const s = await st(true);
   return s.chat.filter((c) => c.sender_id !== u.id && !c.read_at && (isMgr(u) ? c.sender_id === c.staff_id : c.staff_id === u.id)).length;
+}
+
+// ------------------------------------------------------------- personel hesap talebi + sigorta bilgileri (önizleme)
+export async function demoRequestAccess(f: { full_name: string; phone: string; city?: string; district?: string; note?: string; kvkk: boolean }) {
+  const s = await st(true);
+  const issues: Record<string, string> = {};
+  if (f.full_name.trim().length < 3) issues.full_name = "Ad soyad girin.";
+  if (!isValidTrPhone(f.phone)) issues.phone = "Geçerli bir cep telefonu girin.";
+  if (!f.kvkk) issues.kvkk = "KVKK aydınlatma metnini onaylayın.";
+  if (Object.keys(issues).length) throw Object.assign(new DemoError("Bilgileri kontrol edin.", 422), { issues });
+  const phone = normalizePhone(f.phone);
+  if (s.accessRequests.some((r) => r.phone === phone && r.status === "yeni")) throw new DemoError("Bu telefonla bekleyen bir talebiniz var. Yönetici en kısa sürede dönecek.", 409);
+  s.accessRequests.push({ id: id(), full_name: f.full_name.trim(), phone, city: (f.city ?? "").trim(), district: (f.district ?? "").trim(), note: (f.note ?? "").trim().slice(0, 500), status: "yeni", created_at: now() });
+  await save();
+}
+export async function demoAccessRequests() {
+  const u = await me(); if (u.role !== "yonetici") throw new DemoError("Yetkisiz", 403);
+  return (await st(true)).accessRequests.slice().reverse();
+}
+export async function demoSetAccessRequest(reqId: string, status: AccessRequest["status"]) {
+  const u = await me(); if (u.role !== "yonetici") throw new DemoError("Yetkisiz", 403);
+  const s = await st(); const r = s.accessRequests.find((x) => x.id === reqId); if (r) r.status = status; await save();
+}
+export async function demoMyInsurance() { const u = await me(); return (await st(true)).insurance[u.id] ?? null; }
+export async function demoSaveInsurance(f: InsuranceInfo) {
+  const u = await me(); const s = await st();
+  if (u.role !== "personel" && u.role !== "ekip_sefi") throw new DemoError("Bu form personel içindir.", 403);
+  const e = validateInsurance(f);
+  if (Object.keys(e).length) throw Object.assign(new DemoError("Bilgileri kontrol edin.", 422), { issues: e });
+  const old = s.insurance[u.id];
+  s.insurance[u.id] = { ...f, tc_no: f.tc_no.replace(/\D/g, ""), iban: f.iban?.replace(/\s/g, "").toUpperCase() || undefined, consent_at: now(), submitted_at: now(), sgk_status: old?.sgk_status ?? "gonderildi", sgk_entry_date: old?.sgk_entry_date };
+  await save(); return s.insurance[u.id];
+}
+export async function demoInsuranceOf(staffId: string) {
+  const u = await me(); if (u.role !== "yonetici") throw new DemoError("Sigorta bilgilerini yalnızca yönetici görebilir.", 403);
+  return (await st(true)).insurance[staffId] ?? null;
+}
+export async function demoInsuranceStatuses() {
+  const u = await me(); if (u.role !== "yonetici") return {} as Record<string, string>;
+  const s = await st(true); return Object.fromEntries(Object.entries(s.insurance).map(([k, v]) => [k, v.sgk_status]));
+}
+export async function demoMarkSgk(staffId: string, date: string) {
+  const u = await me(); if (u.role !== "yonetici") throw new DemoError("Yetkisiz", 403);
+  const s = await st(); const r = s.insurance[staffId]; if (!r) throw new DemoError("Personel henüz bilgi göndermedi.");
+  r.sgk_status = "giris_yapildi"; r.sgk_entry_date = date; await save();
 }

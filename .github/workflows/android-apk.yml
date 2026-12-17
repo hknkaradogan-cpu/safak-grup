@@ -23,6 +23,8 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
       EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL }}
+      # Uygulama içi güncelleme: her derlemenin numarası uygulamaya yazılır, yenisi çıkınca uygulama kendisi haber verir
+      EXPO_PUBLIC_BUILD: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
         id: co
@@ -40,6 +42,8 @@ jobs:
             set -ex
             echo "ANDROID_HOME=$ANDROID_HOME"; java -version; node -v
             cd apps/mobile
+            # Sürüm kodu her derlemede artar: telefon yeni APK'yı "güncelleme" olarak kurar, silmeye gerek kalmaz
+            node -e 'const f="app.json",j=require("./"+f);j.expo.android.versionCode=Number(process.env.EXPO_PUBLIC_BUILD);require("fs").writeFileSync(f,JSON.stringify(j,null,2))'
             NODE_ENV=development npm install --no-audit --no-fund
             npx expo prebuild --platform android --no-install
             cd android
@@ -55,7 +59,10 @@ jobs:
           # Sabit bağlantı (paylaş sayfası hep bunu açar): .../releases/download/android-son/Safak-Grup.apk
           cp "Safak-Grup-onizleme-$N.apk" Safak-Grup.apk
           gh release view android-son >/dev/null 2>&1 || gh release create android-son --title "Android – son sürüm" --notes "Her derlemede güncellenen sabit indirme bağlantısı." --prerelease
-          gh release upload android-son Safak-Grup.apk --clobber
+          V=$(node -p 'require("./apps/mobile/app.json").expo.version')
+          MSG=$(git log -1 --pretty=%s | head -c 300)
+          node -e 'require("fs").writeFileSync("version.json",JSON.stringify({version:process.argv[1],build:Number(process.argv[2]),apk:"https://github.com/${{ github.repository }}/releases/download/android-son/Safak-Grup.apk",notes:process.argv[3],date:new Date().toISOString()}))' "$V" "$N" "$MSG"
+          gh release upload android-son Safak-Grup.apk version.json --clobber
       - name: APK ve kaydı apk-build dalına koy
         if: always()
         run: |

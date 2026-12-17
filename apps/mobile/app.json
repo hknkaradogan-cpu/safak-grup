@@ -3,7 +3,7 @@
     "name": "Şafak Grup",
     "slug": "safak-grup",
     "scheme": "safakgrup",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "primaryColor": "#0a2554",
@@ -31,7 +31,8 @@
         "backgroundColor": "#0a2554"
       },
       "permissions": [
-        "CAMERA"
+        "CAMERA",
+        "REQUEST_INSTALL_PACKAGES"
       ]
     },
     "plugins": [

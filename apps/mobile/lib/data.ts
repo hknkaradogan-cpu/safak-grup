@@ -1,4 +1,5 @@
 import { SINGLES } from "./services";
+import { validateInsurance, type InsuranceInfo } from "@safak/pricing";
 // Ekranların kullandığı tek veri katmanı.
 // Gerçek sürüm: Supabase + web API (yetkiler veritabanında). Önizleme sürümü: lib/demo.ts (cihaz içi).
 import type { PriceLine } from "@safak/pricing";
@@ -268,4 +269,63 @@ export function watchChat(staffId: string | null, cb: () => void): () => void {
   if (DEMO) { const t = setInterval(cb, 2500); return () => clearInterval(t); }
   const ch = supabase.channel(`sohbet-${staffId ?? "hepsi"}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", ...(staffId ? { filter: `staff_id=eq.${staffId}` } : {}) }, cb).subscribe();
   return () => { supabase.removeChannel(ch); };
+}
+
+// ------------------------------------------------------------------ personel hesap talebi (mağazadan indiren)
+export interface AccessRequest { id: string; full_name: string; phone: string; city: string; district: string; note: string; status: "yeni" | "hesap_acildi" | "reddedildi"; created_at: string }
+export class FormError extends Error { constructor(m: string, public issues: Record<string, string> = {}) { super(m); } }
+export async function requestStaffAccess(f: { full_name: string; phone: string; city?: string; district?: string; note?: string; kvkk: boolean }) {
+  try {
+    if (DEMO) return await demo.demoRequestAccess(f);
+    await api("/api/staff-access", { method: "POST", body: JSON.stringify(f) });
+  } catch (e) { throw new FormError((e as Error).message, (e as { issues?: Record<string, string> }).issues ?? {}); }
+}
+export async function accessRequests(): Promise<AccessRequest[]> {
+  if (DEMO) return demo.demoAccessRequests();
+  const { data, error } = await supabase.from("staff_access_requests").select("id, full_name, phone, city, district, note, status, created_at").order("created_at", { ascending: false }).limit(200);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r: Record<string, any>) => ({ ...r, id: String(r.id), city: r.city ?? "", district: r.district ?? "", note: r.note ?? "" }) as AccessRequest); // eslint-disable-line @typescript-eslint/no-explicit-any
+}
+export async function setAccessRequest(id: string, status: AccessRequest["status"]) {
+  if (DEMO) return demo.demoSetAccessRequest(id, status);
+  const { error } = await supabase.from("staff_access_requests").update({ status }).eq("id", Number(id));
+  if (error) throw new Error(error.message);
+}
+
+// ------------------------------------------------------------------ sigorta (SGK işe giriş) bilgileri
+export interface InsuranceView extends InsuranceInfo { submitted_at: string; sgk_status: "gonderildi" | "giris_yapildi"; sgk_entry_date?: string | null }
+const toIso = (d: string) => { const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(d); return m ? `${m[3]}-${m[2]}-${m[1]}` : d; };
+const toTr = (d?: string | null) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d ?? ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : d ?? ""; };
+const INS_SEL = "tc_no, birth_date, birth_place, father_name, mother_name, address, education, iban, emergency_name, emergency_phone, submitted_at, sgk_status, sgk_entry_date";
+const fromRow = (r: Record<string, any>): InsuranceView => ({ ...r, birth_date: toTr(r.birth_date), sgk_entry_date: toTr(r.sgk_entry_date) || null, iban: r.iban ?? "", education: r.education ?? "" }) as InsuranceView; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+export async function myInsurance(userId: string): Promise<InsuranceView | null> {
+  if (DEMO) return demo.demoMyInsurance();
+  const { data } = await supabase.from("staff_insurance").select(INS_SEL).eq("staff_id", userId).maybeSingle();
+  return data ? fromRow(data) : null;
+}
+export async function saveInsurance(userId: string, f: InsuranceInfo) {
+  const issues = validateInsurance(f);
+  if (Object.keys(issues).length) throw new FormError("Bilgileri kontrol edin.", issues);
+  if (DEMO) { await demo.demoSaveInsurance(f); return; }
+  const row = { staff_id: userId, ...f, tc_no: f.tc_no.replace(/\D/g, ""), iban: f.iban?.replace(/\s/g, "").toUpperCase() || null, birth_date: toIso(f.birth_date), consent_at: new Date().toISOString(), submitted_at: new Date().toISOString() };
+  const { error } = await supabase.from("staff_insurance").upsert(row, { onConflict: "staff_id" });
+  if (error) throw new Error(error.message);
+}
+export async function insuranceOf(staffId: string): Promise<InsuranceView | null> {
+  if (DEMO) return demo.demoInsuranceOf(staffId);
+  const { data, error } = await supabase.from("staff_insurance").select(INS_SEL).eq("staff_id", staffId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? fromRow(data) : null;
+}
+export async function insuranceStatuses(): Promise<Record<string, string>> {
+  if (DEMO) return demo.demoInsuranceStatuses();
+  const { data } = await supabase.from("staff_insurance").select("staff_id, sgk_status");
+  return Object.fromEntries((data ?? []).map((r: { staff_id: string; sgk_status: string }) => [r.staff_id, r.sgk_status]));
+}
+export async function markSgkDone(staffId: string, dateTr: string) {
+  if (!/^\d{2}\.\d{2}\.\d{4}$/.test(dateTr)) throw new Error("İşe giriş tarihini GG.AA.YYYY biçiminde girin.");
+  if (DEMO) return demo.demoMarkSgk(staffId, dateTr);
+  const { error } = await supabase.from("staff_insurance").update({ sgk_status: "giris_yapildi", sgk_entry_date: toIso(dateTr) }).eq("staff_id", staffId);
+  if (error) throw new Error(error.message);
 }

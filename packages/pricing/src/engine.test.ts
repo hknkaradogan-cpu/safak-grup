@@ -158,3 +158,21 @@ describe("personel e-postası", () => {
     expect(staffEmail("Ayşe Kaya", "maysafak.com", 2)).toBe("ayse.kaya2@maysafak.com");
   });
 });
+
+import { isValidTcNo, isValidTrIban, validateInsurance } from "./staff";
+describe("sigorta bilgileri", () => {
+  it("T.C. kimlik no kontrol basamakları", () => {
+    expect(isValidTcNo("10000000146")).toBe(true);
+    expect(isValidTcNo("10000000147")).toBe(false);
+    expect(isValidTcNo("01234567890")).toBe(false);
+  });
+  it("TR IBAN mod 97", () => {
+    expect(isValidTrIban("TR33 0006 1005 1978 6457 8413 26")).toBe(true);
+    expect(isValidTrIban("TR33 0006 1005 1978 6457 8413 27")).toBe(false);
+  });
+  it("eksik form alanları raporlanır", () => {
+    const e = validateInsurance({ tc_no: "10000000146", birth_date: "01.01.1990", birth_place: "Sivas", father_name: "Ali", mother_name: "Ayşe", address: "Kadıköy Caferağa Mah. No 5", emergency_name: "Fatma Demir", emergency_phone: "05321112233" });
+    expect(e).toEqual({});
+    expect(Object.keys(validateInsurance({}))).toContain("tc_no");
+  });
+});
