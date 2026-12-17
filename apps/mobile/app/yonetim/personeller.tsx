@@ -6,6 +6,7 @@ import { FadeIn } from "@/components/fx";
 import { Badge, Btn, Card, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
 import { allLeaves, createStaff, listStaff, setLeave, setStaffApproved, type StaffAccount } from "@/lib/data";
 import { sendVia, staffInvite } from "@/lib/share";
+import { staffEmail } from "@safak/pricing";
 import { useApp } from "@/lib/store";
 import { DEMO } from "@/lib/supabase";
 import { C } from "@/lib/theme";
@@ -72,16 +73,20 @@ function tempPassword() {
 
 function AddStaff({ onDone }: { onDone: () => void }) {
   const { config } = useApp();
-  const empty = { full_name: "", phone: "", email: "", password: "" };
+  const domain = config?.company.staffEmailDomain || "maysafak.com";
+  const empty = () => ({ full_name: "", phone: "", email: "", password: tempPassword() });
   const [f, setF] = useState(empty);
-  const [sent, setSent] = useState<typeof empty | null>(null);
+  const [emailEdited, setEmailEdited] = useState(false);
+  const [sent, setSent] = useState<ReturnType<typeof empty> | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const set = (k: keyof typeof empty) => (v: string) => setF((o) => ({ ...o, [k]: v }));
+  const set = (k: "phone" | "password") => (v: string) => setF((o) => ({ ...o, [k]: v }));
+  // Ad yazıldıkça giriş e-postası kendiliğinden oluşur (elle değiştirilmediyse)
+  const setName = (v: string) => setF((o) => ({ ...o, full_name: v, email: emailEdited || !v.trim() ? (v.trim() ? o.email : "") : staffEmail(v, domain) }));
 
   async function create() {
     setBusy(true); setErr("");
-    try { await createStaff(f); setSent(f); setF(empty); onDone(); }
+    try { const r = await createStaff(f); setSent({ ...f, email: r?.email ?? f.email }); setF(empty()); setEmailEdited(false); onDone(); }
     catch (e) { setErr((e as Error).message); }
     setBusy(false);
   }
@@ -96,7 +101,7 @@ function AddStaff({ onDone }: { onDone: () => void }) {
         <View style={{ gap: 8 }}>
           <Btn kind="gold" icon="logo-whatsapp" title="WhatsApp ile gönder" onPress={() => sendVia("whatsapp", text, sent)} />
           <Btn icon="chatbubble" title="SMS ile gönder" onPress={() => sendVia("sms", text, sent)} />
-          <Btn kind="outline" icon="mail" title="E-posta ile gönder" onPress={() => sendVia("email", text, sent)} />
+          <Btn kind="outline" icon="mail" title="E-posta ile gönder" onPress={() => sendVia("email", text)} />
           <Btn kind="outline" icon="share-social" title="Başka uygulamayla paylaş" onPress={() => sendVia("share", text)} />
           <Btn kind="outline" icon="checkmark" title="Tamam" onPress={() => setSent(null)} />
         </View>
@@ -108,11 +113,12 @@ function AddStaff({ onDone }: { onDone: () => void }) {
     <Card>
       <H icon="person-add">Personel ekle ve uygulamayı gönder</H>
       <Muted>Hesabı siz açarsınız; personel kayıt olmadan, gönderdiğiniz e-posta ve şifreyle giriş yapar.</Muted>
-      <Field label="Ad soyad" value={f.full_name} onChangeText={set("full_name")} placeholder="Ayşe Kaya" />
+      <Field label="Ad soyad" value={f.full_name} onChangeText={setName} placeholder="Ayşe Kaya" />
       <Field label="Cep telefonu" keyboardType="phone-pad" value={f.phone} onChangeText={set("phone")} placeholder="05xx xxx xx xx" />
-      <Field label="E-posta (giriş için)" keyboardType="email-address" autoCapitalize="none" value={f.email} onChangeText={set("email")} placeholder="ayse@ornek.com" />
-      <Field label="Geçici şifre" autoCapitalize="none" value={f.password} onChangeText={set("password")} placeholder="en az 8 karakter" />
-      <Btn kind="outline" icon="key" title="Şifre üret" onPress={() => set("password")(tempPassword())} style={{ marginBottom: 8 }} />
+      <Field label="Giriş e-postası (otomatik)" keyboardType="email-address" autoCapitalize="none" value={f.email} onChangeText={(v) => { setEmailEdited(true); setF((o) => ({ ...o, email: v })); }} placeholder={`ad.soyad@${domain}`} />
+      <Field label="Şifre (otomatik)" autoCapitalize="none" value={f.password} onChangeText={set("password")} placeholder="en az 8 karakter" />
+      <Btn kind="outline" icon="refresh" title="Yeni şifre üret" onPress={() => set("password")(tempPassword())} style={{ marginBottom: 8 }} />
+      <Muted>Bu e-posta yalnızca uygulamaya giriş adıdır; ayrı bir posta kutusu açmaz. Uzantıyı (maysafak.com / safakgrup.com) "İletişim ve uygulama" bölümünden değiştirebilirsiniz.</Muted>
       {err ? <Notice kind="err">{err}</Notice> : null}
       <Btn kind="gold" icon="person-add" title="Hesabı aç" onPress={create} loading={busy} />
     </Card>

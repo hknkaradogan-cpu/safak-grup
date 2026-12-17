@@ -161,9 +161,9 @@ export async function listStaff(includePending = false): Promise<StaffAccount[]>
   return (data ?? []).map((p: { id: string; full_name: string | null; phone: string | null; role: string; created_at: string }) => ({ id: p.id, full_name: p.full_name, phone: p.phone ?? "", approved: p.role !== "personel_aday", created_at: p.created_at }));
 }
 /** Yönetici personel hesabı açar (e-posta + geçici şifre). Gerçek sürümde sunucu (service_role) açar. */
-export async function createStaff(f: { full_name: string; phone: string; email: string; password: string }) {
+export async function createStaff(f: { full_name: string; phone: string; email: string; password: string }): Promise<{ email: string }> {
   if (DEMO) return demo.demoCreateStaff(f);
-  await api("/api/admin/staff", { method: "POST", body: JSON.stringify(f) });
+  return api<{ email: string }>("/api/admin/staff", { method: "POST", body: JSON.stringify(f) });
 }
 export async function setStaffApproved(id: string, approved: boolean) {
   if (DEMO) return demo.demoSetStaffApproved(id, approved);

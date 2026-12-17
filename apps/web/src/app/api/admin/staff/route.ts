@@ -14,12 +14,19 @@ export async function POST(req: Request) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Geçerli bir e-posta girin.", 422);
   if (String(f.password ?? "").length < 8) return fail("Geçici şifre en az 8 karakter olmalı.", 422);
   const sb = supabaseAdmin();
-  const { data, error } = await sb.auth.admin.createUser({
-    email, password: f.password, email_confirm: true,
-    user_metadata: { full_name: f.full_name.trim(), phone: normalizePhone(f.phone), must_change_password: true },
-  });
-  if (error || !data.user) return fail(error?.message?.includes("already") ? "Bu e-posta kullanılıyor." : (error?.message ?? "Hesap açılamadı."), 422);
+  // Aynı isimde personel varsa e-postaya sayı eklenir: mehmet.demir2@maysafak.com
+  let final = email, data: Awaited<ReturnType<typeof sb.auth.admin.createUser>>["data"] | null = null, error: { message: string } | null = null;
+  for (let k = 1; k < 20; k++) {
+    final = k === 1 ? email : email.replace("@", `${k}@`);
+    const r = await sb.auth.admin.createUser({
+      email: final, password: f.password, email_confirm: true,
+      user_metadata: { full_name: f.full_name.trim(), phone: normalizePhone(f.phone), must_change_password: true },
+    });
+    data = r.data; error = r.error;
+    if (!error || !/already|registered|exists/i.test(error.message)) break;
+  }
+  if (error || !data?.user) return fail(error?.message ?? "Hesap açılamadı.", 422);
   const { error: e2 } = await sb.from("profiles").update({ role: "personel", full_name: f.full_name.trim(), phone: normalizePhone(f.phone) }).eq("id", data.user.id);
   if (e2) return fail(e2.message, 500);
-  return json({ id: data.user.id }, 201);
+  return json({ id: data.user.id, email: final }, 201);
 }

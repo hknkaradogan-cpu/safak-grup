@@ -56,3 +56,13 @@ export function validateStaffRequest(r: Partial<StaffRequestInput>): { field: st
   if (!r.kvkkConsent) i.push({ field: "kvkkConsent", message: "KVKK aydınlatma metnini onaylamanız gerekir." });
   return i;
 }
+
+/** Personel giriş e-postası üretir: "Mehmet Ali Demir" + "maysafak.com" → "mehmet.demir@maysafak.com".
+ *  n > 1 ise aynı isim varken sona sayı ekler: mehmet.demir2@... */
+export function staffEmail(fullName: string, domain: string, n = 1): string {
+  const tr: Record<string, string> = { ç: "c", ğ: "g", ı: "i", i: "i", ö: "o", ş: "s", ü: "u", â: "a", î: "i", û: "u" };
+  const parts = fullName.toLocaleLowerCase("tr").split(/\s+/).map((w) => [...w].map((ch) => tr[ch] ?? ch).join("").replace(/[^a-z0-9]/g, "")).filter(Boolean);
+  const local = (parts.length > 1 ? `${parts[0]}.${parts[parts.length - 1]}` : parts[0] ?? "personel").slice(0, 40);
+  const d = domain.trim().toLowerCase().replace(/^@/, "") || "maysafak.com";
+  return `${local}${n > 1 ? n : ""}@${d}`;
+}

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { adminFetch } from "./adminFetch";
 
-interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl: string; appStoreUrl: string; shareUrl?: string; minAppVersion: string; latestAppVersion: string }
+interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl: string; appStoreUrl: string; shareUrl?: string; staffEmailDomain?: string; minAppVersion: string; latestAppVersion: string }
 
 function ListField({ label, values, onChange, placeholder, type }: { label: string; values: string[]; onChange: (v: string[]) => void; placeholder: string; type: string }) {
   const list = values.length ? values : [""];
@@ -58,6 +58,7 @@ export function CompanyEditor() {
       <h3 style={{ marginTop: 10 }}>Mobil uygulama</h3>
       <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>Mağaza bağlantıları sitede ve uygulamada "İndir" düğmesi olarak görünür. En düşük sürümün altındaki uygulamalar açılışta güncelleme ister.</p>
       <div className="row">
+        <div className="field"><label>Personel e-posta uzantısı</label><input placeholder="maysafak.com" value={c.staffEmailDomain ?? ""} onChange={(e) => setC({ ...c, staffEmailDomain: e.target.value })} /></div>
         <div className="field"><label>Paylaşım / indirme sayfası bağlantısı</label><input type="url" placeholder="https://..." value={c.shareUrl ?? ""} onChange={(e) => setC({ ...c, shareUrl: e.target.value })} /></div>
         <div className="field"><label>Google Play bağlantısı</label><input type="url" placeholder="https://play.google.com/store/apps/details?id=com.safakgrup.app" value={c.playStoreUrl} onChange={(e) => setC({ ...c, playStoreUrl: e.target.value })} /></div>
         <div className="field"><label>App Store bağlantısı</label><input type="url" placeholder="https://apps.apple.com/tr/app/..." value={c.appStoreUrl} onChange={(e) => setC({ ...c, appStoreUrl: e.target.value })} /></div>

@@ -148,3 +148,13 @@ describe("tek başına hizmetler", () => {
     expect(calculateQuote({ category: "tekil", data: { service: "hali", quantity: 0 } }, prices, true).issues.length).toBe(1);
   });
 });
+
+import { staffEmail } from "./staff";
+describe("personel e-postası", () => {
+  it("Türkçe harfleri çevirir, ad.soyad yapar", () => {
+    expect(staffEmail("Mehmet Demir", "maysafak.com")).toBe("mehmet.demir@maysafak.com");
+    expect(staffEmail("Şükrü Çağlar Öztürk", "safakgrup.com")).toBe("sukru.ozturk@safakgrup.com");
+    expect(staffEmail("İsmail", "@maysafak.com")).toBe("ismail@maysafak.com");
+    expect(staffEmail("Ayşe Kaya", "maysafak.com", 2)).toBe("ayse.kaya2@maysafak.com");
+  });
+});

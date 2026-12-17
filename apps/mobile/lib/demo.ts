@@ -35,7 +35,7 @@ interface State {
   prices: { key: string; grp: string; label: string; unit: string; amount: number; sort: number }[];
   published: boolean;
   depositPercent: number;
-  company: { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl: string; appStoreUrl: string; shareUrl?: string; minAppVersion: string; latestAppVersion: string };
+  company: { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl: string; appStoreUrl: string; shareUrl?: string; staffEmailDomain?: string; minAppVersion: string; latestAppVersion: string };
   images: { id: string; slot: string; url: string }[];
   documents: DemoDocument[];
   chat: ChatMsg[];
@@ -215,9 +215,11 @@ export async function demoCreateStaff(f: { full_name: string; phone: string; ema
   if (f.password.length < 8) throw new DemoError("Geçici şifre en az 8 karakter olmalı.");
   const phone = normalizePhone(f.phone);
   if (s.accounts.some((a) => a.phone === phone && a.role !== "musteri")) throw new DemoError("Bu telefonla kayıtlı bir personel var.");
-  if (s.accounts.some((a) => a.email === email)) throw new DemoError("Bu e-posta kullanılıyor.");
-  s.accounts.push({ id: id(), role: "personel", full_name: f.full_name.trim(), phone, email, pass: hash(f.password), approved: true, created_at: now(), mustChange: true });
-  await save();
+  // Aynı isimde personel varsa e-postaya sayı eklenir: mehmet.demir2@...
+  let final = email;
+  for (let k = 2; s.accounts.some((a) => a.email === final) && k < 100; k++) final = email.replace("@", `${k}@`);
+  s.accounts.push({ id: id(), role: "personel", full_name: f.full_name.trim(), phone, email: final, pass: hash(f.password), approved: true, created_at: now(), mustChange: true });
+  await save(); return { email: final };
 }
 export async function demoSetStaffApproved(accId: string, approved: boolean) {
   const s = await st(); const a = s.accounts.find((x) => x.id === accId); if (a) a.approved = approved; await save();
@@ -285,10 +287,11 @@ export async function demoApi(path: string, init: RequestInit = {}): Promise<unk
     case "PUT /api/admin/company": {
       const c = body as State["company"];
       const v = (x: unknown, d: string) => (typeof x === "string" && /^\d+\.\d+\.\d+$/.test(x.trim()) ? x.trim() : d);
+      const domainOf = (x: unknown) => { const d = String(x ?? "").trim().toLowerCase().replace(/^@/, ""); return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) ? d : "maysafak.com"; };
       const anyHttps = (x: unknown) => { try { const u = new URL(String(x ?? "").trim()); return u.protocol === "https:" ? u.toString() : ""; } catch { return ""; } };
       const url = (x: unknown, host: string) => { try { const u = new URL(String(x ?? "").trim()); return u.protocol === "https:" && u.hostname === host ? u.toString() : ""; } catch { return ""; } };
       s.company = { ...s.company, ...c, phones: (c.phones ?? []).filter(Boolean), emails: (c.emails ?? []).filter(Boolean),
-        playStoreUrl: url(c.playStoreUrl, "play.google.com"), appStoreUrl: url(c.appStoreUrl, "apps.apple.com"), shareUrl: anyHttps(c.shareUrl),
+        playStoreUrl: url(c.playStoreUrl, "play.google.com"), appStoreUrl: url(c.appStoreUrl, "apps.apple.com"), shareUrl: anyHttps(c.shareUrl), staffEmailDomain: domainOf(c.staffEmailDomain),
         minAppVersion: v(c.minAppVersion, s.company.minAppVersion ?? "1.0.0"), latestAppVersion: v(c.latestAppVersion, s.company.latestAppVersion ?? "1.0.0") };
       await save(); return s.company;
     }

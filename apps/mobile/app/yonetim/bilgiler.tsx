@@ -64,6 +64,7 @@ export default function CompanyInfo() {
       <Card>
         <H>Mobil uygulama</H>
         <Muted>Mağaza bağlantıları web sitesinde ve uygulamada "İndir / Güncelle" düğmesi olarak görünür.</Muted>
+        <Field label="Personel e-posta uzantısı (ör. maysafak.com)" autoCapitalize="none" keyboardType="url" placeholder="maysafak.com" value={c.staffEmailDomain ?? ""} onChangeText={(v) => setC({ ...c, staffEmailDomain: v })} />
         <Field label="Paylaşım / indirme sayfası bağlantısı" autoCapitalize="none" keyboardType="url" placeholder="https://..." value={c.shareUrl ?? ""} onChangeText={(v) => setC({ ...c, shareUrl: v })} />
         <Field label="Google Play bağlantısı" autoCapitalize="none" keyboardType="url" placeholder="https://play.google.com/store/apps/details?id=com.safakgrup.app" value={c.playStoreUrl ?? ""} onChangeText={(v) => setC({ ...c, playStoreUrl: v })} />
         <Field label="App Store bağlantısı" autoCapitalize="none" keyboardType="url" placeholder="https://apps.apple.com/tr/app/..." value={c.appStoreUrl ?? ""} onChangeText={(v) => setC({ ...c, appStoreUrl: v })} />
