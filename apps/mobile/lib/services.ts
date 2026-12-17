@@ -1,3 +1,4 @@
+import { CATEGORIES16 } from "./catalog16";
 import { SINGLE_SERVICES, type ServiceCategory, type SingleServiceCode } from "@safak/pricing";
 import type { IconName } from "@/components/ui";
 
@@ -27,12 +28,15 @@ export const svcByCode = (c: string) => SERVICES.find((s) => s.code === c);
 
 /** Tek başına alınabilen hizmetler: her biri kendi birim fiyatıyla (yönetici "Fiyatları düzenle"den yazar) */
 export interface Single { code: SingleServiceCode; slug: string; title: string; unitLabel: string; priceKey: string; icon: IconName; intro: string; includes: string[]; min: number; max: number; step: number; start: number }
-const INFO: Record<SingleServiceCode, { slug: string; icon: IconName; intro: string; includes: string[] }> = {
+const INFO: Partial<Record<SingleServiceCode, { slug: string; icon: IconName; intro: string; includes: string[] }>> = {
   yardimci: { slug: "yardimci", icon: "time", intro: "Evinize saatlik veya günlük temizlik yardımcısı gelir. En az 2 saat; 8 saat seçerseniz tam gün çalışır. Fiyat saat ücreti üzerinden hesaplanır.", includes: ["Ev işlerinde genel yardım", "Toz alma, silme, süpürme", "Mutfak ve banyo temizliği", "Ütü ve düzenleme (istenirse)"] },
   zemin_cilalama: { slug: "zemin-cilalama", icon: "color-wand", intro: "Parke, mermer, karo ve laminant zeminler için temizlik, cila ve parlatma. Fiyat cilalanacak alanın metrekaresine göre hesaplanır.", includes: ["Zemin ön temizliği", "Uygun cila uygulaması", "Makine ile parlatma", "Mobilya koruma"] },
   hali: { slug: "hali-yikama", icon: "grid", intro: "Halılarınız evden alınır, yıkanıp kurutulur, teslim edilir. Fiyat halının metrekaresine göre hesaplanır.", includes: ["Adresten alma ve teslim", "Leke ön işlemi", "Makinede yıkama", "Kurutma ve paketleme"] },
   koltuk: { slug: "koltuk-yikama", icon: "bed", intro: "Koltuk ve kanepeleriniz yerinde, buharlı ve vakumlu makineyle yıkanır. Fiyat oturak sayısına göre hesaplanır (3'lü kanepe = 3 oturak).", includes: ["Yerinde yıkama", "Leke çıkarma", "Vakumla hızlı kuruma", "Kumaşa uygun şampuan"] },
   perde: { slug: "perde-yikama", icon: "albums", intro: "Perdeleriniz sökülür, yıkanır, ütülenip yerine takılır. Fiyat pencere sayısına göre hesaplanır.", includes: ["Sökme ve takma", "Kumaşa uygun yıkama", "Ütü", "Tül ve fon perde"] },
 };
-export const SINGLES: Single[] = SINGLE_SERVICES.map((s) => ({ ...s, ...INFO[s.code] }));
+export const SINGLES: Single[] = SINGLE_SERVICES.map((s) => {
+  const c = CATEGORIES16.find((x) => x.target.type === "tekil" && x.target.code === s.code);
+  return { ...s, ...(INFO[s.code] ?? { slug: c?.slug ?? s.code, icon: c?.icon ?? "sparkles", intro: c?.intro ?? "", includes: c?.includes ?? [] }) };
+});
 export const singleByCode = (c: string) => SINGLES.find((s) => s.code === c);

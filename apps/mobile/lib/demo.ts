@@ -492,9 +492,10 @@ const isMgr = (a: Account) => a.role === "yonetici" || a.role === "ekip_sefi";
 export async function demoChatThreads() {
   const u = await me(); const s = await st(true);
   if (!isMgr(u)) throw new DemoError("Yetkisiz", 403);
-  return s.accounts.filter((a) => (a.role === "personel" || a.role === "ekip_sefi") && a.approved).map((a) => {
+  // Personel + canlı yardıma yazan müşteriler
+  return s.accounts.filter((a) => ((a.role === "personel" || a.role === "ekip_sefi") && a.approved) || (a.role === "musteri" && s.chat.some((c) => c.staff_id === a.id))).map((a) => {
     const m = s.chat.filter((c) => c.staff_id === a.id);
-    return { staff_id: a.id, full_name: a.full_name, phone: a.phone, last: m.at(-1) ?? null, unread: m.filter((c) => c.sender_id === a.id && !c.read_at).length };
+    return { staff_id: a.id, full_name: a.full_name, phone: a.phone, customer: a.role === "musteri", last: m.at(-1) ?? null, unread: m.filter((c) => c.sender_id === a.id && !c.read_at).length };
   }).sort((x, y) => (y.last?.created_at ?? "").localeCompare(x.last?.created_at ?? ""));
 }
 export async function demoChatMessages(staffId: string) {

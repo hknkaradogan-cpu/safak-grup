@@ -28,7 +28,7 @@ export default function Threads() {
             style={{ backgroundColor: C.white, borderRadius: 16, padding: 14, flexDirection: "row", gap: 12, alignItems: "center", elevation: 2, shadowColor: C.navy900, shadowOpacity: 0.07, shadowRadius: 8 }}>
             <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.navy800, alignItems: "center", justifyContent: "center" }}><Text style={{ color: C.gold, fontWeight: "900", fontSize: 18 }}>{t.full_name.slice(0, 1)}</Text></View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: "800", color: C.navy800, fontSize: 16 }}>{t.full_name}</Text>
+              <Text style={{ fontWeight: "800", color: C.navy800, fontSize: 16 }}>{t.full_name}{t.customer ? <Text style={{ color: C.goldDark, fontSize: 12 }}>  · Müşteri (canlı yardım)</Text> : null}</Text>
               <Text style={{ color: C.muted }} numberOfLines={1}>{t.last ? (t.last.kind === "gorusme" ? "📹 Görüntülü görüşme" : t.last.body) : "Mesaj yok"}</Text>
             </View>
             <View style={{ alignItems: "flex-end", gap: 4 }}>

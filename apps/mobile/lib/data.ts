@@ -231,18 +231,22 @@ export async function deleteDocument(id: string): Promise<SiteDocument[]> {
 
 // ------------------------------------------------------------------ sohbet (personel ↔ yönetici)
 export interface ChatMessage { id: string; staff_id: string; sender_id: string; sender_name?: string; body: string; kind: "metin" | "gorusme"; created_at: string; read_at?: string | null }
-export interface ChatThread { staff_id: string; full_name: string; phone: string; last: ChatMessage | null; unread: number }
+export interface ChatThread { staff_id: string; full_name: string; phone: string; customer?: boolean; last: ChatMessage | null; unread: number }
 
 export async function chatThreads(): Promise<ChatThread[]> {
   if (DEMO) return demo.demoChatThreads();
   const [{ data: staff }, { data: msgs }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, phone").in("role", ["personel", "ekip_sefi"]),
+    supabase.from("profiles").select("id, full_name, phone, role").in("role", ["personel", "ekip_sefi"]),
     supabase.from("chat_messages").select("id, staff_id, sender_id, body, kind, created_at, read_at").order("created_at").limit(2000),
   ]);
   const all = (msgs ?? []) as ChatMessage[];
-  return (staff ?? []).map((p: { id: string; full_name: string | null; phone: string | null }) => {
+  // Canlı yardıma yazan müşteriler de listelenir
+  const known = new Set((staff ?? []).map((p: { id: string }) => p.id));
+  const extraIds = [...new Set(all.map((m) => m.staff_id))].filter((id) => !known.has(id));
+  const { data: customers } = extraIds.length ? await supabase.from("profiles").select("id, full_name, phone, role").in("id", extraIds) : { data: [] };
+  return [...(staff ?? []), ...(customers ?? [])].map((p: { id: string; full_name: string | null; phone: string | null; role?: string }) => {
     const m = all.filter((c) => c.staff_id === p.id);
-    return { staff_id: p.id, full_name: p.full_name ?? "", phone: p.phone ?? "", last: m.at(-1) ?? null, unread: m.filter((c) => c.sender_id === p.id && !c.read_at).length };
+    return { staff_id: p.id, full_name: p.full_name ?? "", phone: p.phone ?? "", customer: p.role === "musteri", last: m.at(-1) ?? null, unread: m.filter((c) => c.sender_id === p.id && !c.read_at).length };
   }).sort((x, y) => (y.last?.created_at ?? "").localeCompare(x.last?.created_at ?? ""));
 }
 export async function chatMessages(staffId: string, me: string): Promise<ChatMessage[]> {

@@ -92,7 +92,7 @@ export interface OfficeInput {
 export type ServiceCategory = "ev" | "otel" | "insaat" | "rezidans" | "ofis" | "ozel" | "tekil";
 
 /** Tek başına alınabilen hizmetler (Hizmetler bölümünde ayrı ayrı fiyatlanır) */
-export type SingleServiceCode = "hali" | "koltuk" | "perde" | "zemin_cilalama" | "yardimci";
+export type SingleServiceCode = "hali" | "koltuk" | "perde" | "zemin_cilalama" | "yardimci" | "yatak" | "cam" | "zemin" | "parke" | "mutfak" | "banyo" | "merdiven" | "mermer";
 export interface SingleInput {
   service?: SingleServiceCode;
   /** m² (halı, cila) veya adet (koltuk oturak, perde pencere) */

@@ -30,7 +30,7 @@ export function NotificationWatcher() {
         if (role === "yonetici") {
           for (const b of await adminBookings("hepsi")) {
             const paid = b.events.find((e) => e.status === "kapora_odendi");
-            if (paid && Date.parse(paid.created_at) > since) await notify(userId!, { id: `yeni-${b.id}`, title: "Yeni randevun var 🔔", body: `#${b.code} · ${CATEGORY_LABEL[b.category] ?? ""} · ${fmtDay(b.day)} ${b.slot_label}`, link: "/yonetim/rezervasyonlar" });
+            if (paid && Date.parse(paid.created_at) > since) await notify(userId!, { id: `yeni-${b.id}`, title: "Yeni randevun var 🔔", body: `#${b.code} · ${b.details ?? CATEGORY_LABEL[b.category] ?? ""} · ${fmtDay(b.day)} ${b.slot_label}`, link: "/yonetim/rezervasyonlar" });
             const done = b.events.find((e) => e.status === "tamamlandi");
             if (done && Date.parse(done.created_at) > since) await notify(userId!, { id: `bitti-${b.id}`, title: "İş tamamlandı", body: `#${b.code} personel tarafından tamamlandı; fotoğraflar "İşler" bölümünde.`, link: "/yonetim/isler" });
           }
@@ -46,9 +46,9 @@ export function NotificationWatcher() {
             if (t && Date.parse(e.created_at) > since) await notify(userId!, { id: `${e.status}-${b.id}`, title: t, body: `#${b.code} · ${fmtDay(b.day)} ${b.slot_label}`, link: "/islerim" });
           }
         }
-        if (role !== "musteri") {
+        {
           const n = await chatUnread(userId!, role === "yonetici");
-          if (unread.current !== null && n > unread.current) await notify(userId!, { id: `mesaj-${Date.now()}`, title: "Yeni mesaj 💬", body: role === "yonetici" ? "Personelden yeni mesaj var." : "Yöneticiden yeni mesaj var.", link: role === "yonetici" ? "/yonetim/sohbetler" : "/sohbet" });
+          if (unread.current !== null && n > unread.current) await notify(userId!, { id: `mesaj-${Date.now()}`, title: "Yeni mesaj 💬", body: role === "yonetici" ? "Personel veya müşteriden yeni mesaj var." : role === "musteri" ? "Canlı yardımdan yeni yanıt var." : "Yöneticiden yeni mesaj var.", link: role === "yonetici" ? "/yonetim/sohbetler" : role === "musteri" ? "/canli-yardim" : "/sohbet" });
           unread.current = n;
         }
         await AsyncStorage.setItem(k, now);

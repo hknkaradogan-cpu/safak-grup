@@ -10,31 +10,28 @@ import { formatTL } from "@safak/pricing";
 import { FadeIn } from "@/components/fx";
 import { DemoBanner, Notice, PressScale, type IconName } from "@/components/ui";
 import { UpdateBanner } from "@/components/UpdateGate";
-import { absUrl, imageFor, phoneLabel } from "@/lib/api";
+import { absUrl, imageFor, phoneLabel, uploadedImage } from "@/lib/api";
 import { listNotices, onNoticesChanged } from "@/lib/notify";
 import { customerInvite, sendVia } from "@/lib/share";
 import { useApp } from "@/lib/store";
+import { CATEGORIES16 } from "@/lib/catalog16";
+import { getCart, onCartChanged } from "@/lib/cart";
 import { DEMO } from "@/lib/supabase";
 import { C } from "@/lib/theme";
 
 const LOGO = require("../../assets/images/logo.png"); // eslint-disable-line @typescript-eslint/no-require-imports
 
-interface Tile { title: string; slot: string; href: Href; keywords: string }
-const TILES: Tile[] = [
-  { title: "Ev Temizliği", slot: "ev-daire-temizligi", href: { pathname: "/hizmet/[code]", params: { code: "ev" } }, keywords: "ev daire konut villa" },
-  { title: "Detaylı Temizlik", slot: "detayli-temizlik", href: { pathname: "/fiyat", params: { k: "ev", seviye: "detayli" } }, keywords: "detaylı derin genel boş ev" },
-  { title: "Halı Yıkama", slot: "hali-yikama", href: { pathname: "/tekil/[code]", params: { code: "hali" } }, keywords: "halı kilim" },
-  { title: "Koltuk Yıkama", slot: "koltuk-yikama", href: { pathname: "/tekil/[code]", params: { code: "koltuk" } }, keywords: "koltuk kanepe" },
-  { title: "Perde Yıkama", slot: "perde-yikama", href: { pathname: "/tekil/[code]", params: { code: "perde" } }, keywords: "perde tül" },
-  { title: "Zemin Cilalama", slot: "zemin-cilalama", href: { pathname: "/tekil/[code]", params: { code: "zemin_cilalama" } }, keywords: "cila parke mermer zemin" },
-  { title: "Ofis Temizliği", slot: "ofis-kurumsal-temizlik", href: { pathname: "/hizmet/[code]", params: { code: "ofis" } }, keywords: "ofis işyeri kurumsal" },
-  { title: "İnşaat Sonrası", slot: "insaat-sonrasi-temizlik", href: { pathname: "/hizmet/[code]", params: { code: "insaat" } }, keywords: "inşaat tadilat boya" },
+interface Tile { title: string; slot: string; href: Href; keywords: string; image?: ImageSourcePropType }
+// 16 hizmet: her birinin kendi fotoğrafı ve kendi sayfası
+const TILES: Tile[] = CATEGORIES16.map((c) => ({ title: c.title, slot: c.slug, image: c.image, keywords: c.keywords, href: { pathname: "/servis/[slug]", params: { slug: c.slug } } }));
+// Kurumsal hizmetler (ayrı sayfalar)
+const CORP: Tile[] = [
   { title: "Otel Temizliği", slot: "otel-temizligi", href: { pathname: "/hizmet/[code]", params: { code: "otel" } }, keywords: "otel kat görevlisi" },
-  { title: "Apartman ve Rezidans", slot: "rezidans-site-temizligi", href: { pathname: "/hizmet/[code]", params: { code: "rezidans" } }, keywords: "apartman site rezidans merdiven" },
+  { title: "Apartman ve Rezidans", slot: "rezidans-site-temizligi", href: { pathname: "/hizmet/[code]", params: { code: "rezidans" } }, keywords: "apartman site rezidans" },
   { title: "Özel Temizlik", slot: "ozel-temizlik-hizmetleri", href: { pathname: "/hizmet/[code]", params: { code: "ozel" } }, keywords: "fabrika avm hastane okul depo cephe" },
   { title: "Ek Personel Temini", slot: "personel", href: "/personel-talebi", keywords: "personel kiralama eleman" },
 ];
-const HELPER: Tile = { title: "Saatlik – Günlük Yardımcı", slot: "yardimci", href: { pathname: "/tekil/[code]", params: { code: "yardimci" } }, keywords: "yardımcı saatlik günlük gündelikçi" };
+const HELPER: Tile = TILES.find((t) => t.slot === "saatlik-yardimci")!;
 
 interface Banner { key: string; title: string; sub: string; img?: ImageSourcePropType; photo?: boolean; href: Href }
 
@@ -45,6 +42,10 @@ export default function Home() {
   const { profile, userId, configError, config } = useApp();
   const [q, setQ] = useState("");
   const [unread, setUnread] = useState(0);
+  const [cartN, setCartN] = useState(0);
+  const loadCart = useCallback(() => { getCart().then((l) => setCartN(l.length)); }, []);
+  useFocusEffect(loadCart);
+  useEffect(() => onCartChanged(loadCart), [loadCart]);
   const [slide, setSlide] = useState(0);
   const bannerRef = useRef<ScrollViewInstance>(null);
 
@@ -55,9 +56,9 @@ export default function Home() {
   // Kampanya bannerları: yöneticinin yüklediği "kampanya" görselleri + uygulamanın bilgi bannerları
   const campaigns: Banner[] = (config?.images ?? []).filter((i) => i.slot === "kampanya").map((i) => ({ key: i.id, title: i.caption ?? "", sub: "", img: { uri: absUrl(i.url) }, photo: true, href: "/kampanyalar" }));
   const info: Banner[] = [
-    { key: "fiyat", title: "Fiyatınızı anında görün", sub: "Evinizi tanımlayın, kalem kalem fiyat çıksın", img: imageFor(config, "hero"), href: "/fiyat" },
-    { key: "guven", title: "Güvenli ödeme", sub: "Para, siz işi onaylayınca firmaya geçer", img: imageFor(config, "detayli-temizlik"), href: "/fiyat" },
-    { key: "belge", title: "Belgelerimiz", sub: "Ruhsat, sertifika ve referanslarımız", img: imageFor(config, "ofis-kurumsal-temizlik"), href: "/belgeler" },
+    { key: "fiyat", title: "Fiyatınızı anında görün", sub: "Evinizi tanımlayın, kalem kalem fiyat çıksın", img: CATEGORIES16[0].image, href: { pathname: "/servis/[slug]", params: { slug: "ev-temizligi" } } },
+    { key: "guven", title: "Güvenli ödeme", sub: "Para, siz işi onaylayınca firmaya geçer", img: CATEGORIES16[2].image, href: "/fiyat" },
+    { key: "belge", title: "Belgelerimiz", sub: "Ruhsat, sertifika ve referanslarımız", img: CATEGORIES16[1].image, href: "/belgeler" },
   ];
   const banners = [...campaigns, ...info];
   useEffect(() => {
@@ -66,9 +67,9 @@ export default function Home() {
   }, [banners.length, W]);
 
   const norm = (s: string) => s.toLocaleLowerCase("tr");
-  const results = q.trim() ? [HELPER, ...TILES].filter((t) => norm(`${t.title} ${t.keywords}`).includes(norm(q.trim()))) : [];
+  const results = q.trim() ? [...TILES, ...CORP].filter((t) => norm(`${t.title} ${t.keywords}`).includes(norm(q.trim()))) : [];
   const loc = profile?.role === "musteri" && (profile.district || profile.city) ? { a: profile.city || "", b: profile.district || "" } : null;
-  const tileW = (W - 40 - 16) / 3;
+  const tileW = (W - 40 - 10) / 2;
   const helperPrice = config?.prices["single.yardimci"];
 
   return (
@@ -83,6 +84,11 @@ export default function Home() {
             <Text style={{ fontSize: 16, fontWeight: "900", color: C.navy800 }} numberOfLines={1}>{loc ? `${loc.a}${loc.b ? `, ${loc.b}` : ""}` : "Adresinizi ekleyin"}</Text>
             <Ionicons name="chevron-down" size={14} color={C.navy800} />
           </View>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Sepetim${cartN ? `, ${cartN} hizmet` : ""}`} onPress={() => router.push("/sepet")}
+          style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "#f2f5fb", alignItems: "center", justifyContent: "center" }}>
+          <Ionicons name="cart" size={22} color={C.navy800} />
+          {cartN ? <View style={{ position: "absolute", top: 6, right: 6, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.gold, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}><Text style={{ color: C.navy900, fontSize: 11, fontWeight: "900" }}>{cartN}</Text></View> : null}
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`Bildirimler${unread ? `, ${unread} yeni` : ""}`} onPress={() => router.push("/bildirimler")}
           style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "#f2f5fb", alignItems: "center", justifyContent: "center" }}>
@@ -156,30 +162,41 @@ export default function Home() {
 
       {/* Büyük kart: saatlik – günlük yardımcı */}
       <PressScale label={HELPER.title} onPress={() => router.push(HELPER.href)} style={{ marginHorizontal: 20, marginTop: 16, height: 150, borderRadius: 20, overflow: "hidden", backgroundColor: C.navy800 }}>
-        {imageFor(config, HELPER.slot) ? <Image source={imageFor(config, HELPER.slot)!} style={{ position: "absolute", width: "100%", height: "100%" }} resizeMode="cover" /> : null}
+        {HELPER.image ? <Image source={uploadedImage(config, HELPER.slot) ?? HELPER.image} style={{ position: "absolute", width: "100%", height: "100%" }} resizeMode="cover" /> : null}
         <LinearGradient colors={["rgba(7,27,71,0.15)", "rgba(7,27,71,0.85)"]} style={{ flex: 1, justifyContent: "flex-end", padding: 16 }}>
-          <Text style={{ color: C.white, fontSize: 24, fontWeight: "900" }}>SAATLİK – GÜNLÜK YARDIMCI</Text>
+          <Text style={{ color: C.white, fontSize: 24, fontWeight: "900" }}>SAATLİK EV YARDIMCISI</Text>
           <Text style={{ color: C.gold, fontWeight: "800" }}>{helperPrice !== undefined ? `${formatTL(helperPrice)} / saat · 8 saat = tam gün` : "Saat ücretiyle"}</Text>
         </LinearGradient>
       </PressScale>
 
       {/* Hizmet kartları */}
       <Text style={{ fontSize: 20, fontWeight: "900", color: C.navy800, marginTop: 22, marginBottom: 10, paddingHorizontal: 20 }}>Hizmetlerimiz</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, paddingHorizontal: 20 }}>
         {TILES.map((t, i) => {
-          const img = imageFor(config, t.slot);
+          const img = uploadedImage(config, t.slot) ?? t.image;
           return (
             <FadeIn key={t.title} delay={i * 40} style={{ width: tileW }}>
-              <PressScale label={t.title} onPress={() => router.push(t.href)} style={{ width: tileW, height: tileW, borderRadius: 18, overflow: "hidden", backgroundColor: C.navy800 }}>
+              <PressScale label={t.title} onPress={() => router.push(t.href)} style={{ width: tileW, height: tileW * 0.82, borderRadius: 18, overflow: "hidden", backgroundColor: C.navy800, borderWidth: 1.5, borderColor: "rgba(245,183,10,0.55)" }}>
                 {img ? <Image source={img} style={{ position: "absolute", width: "100%", height: "100%" }} resizeMode="cover" /> : null}
-                <LinearGradient colors={["rgba(7,27,71,0.05)", "rgba(7,27,71,0.88)"]} style={{ flex: 1, justifyContent: "flex-end", padding: 8 }}>
-                  <Text style={{ color: C.white, fontWeight: "900", fontSize: 13, textAlign: "center" }} numberOfLines={2}>{t.title.toLocaleUpperCase("tr")}</Text>
+                <LinearGradient colors={["rgba(7,27,71,0)", "rgba(7,27,71,0.15)", "rgba(7,27,71,0.92)"]} style={{ flex: 1, justifyContent: "flex-end", padding: 10 }}>
+                  <View style={{ width: 22, height: 3, borderRadius: 2, backgroundColor: C.gold, marginBottom: 5 }} />
+                  <Text style={{ color: C.white, fontWeight: "900", fontSize: 15 }} numberOfLines={2}>{t.title}</Text>
                 </LinearGradient>
               </PressScale>
             </FadeIn>
           );
         })}
       </View>
+
+      <Text style={{ fontSize: 18, fontWeight: "900", color: C.navy800, marginTop: 22, marginBottom: 10, paddingHorizontal: 20 }}>Kurumsal hizmetler</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+        {CORP.map((t) => (
+          <PressScale key={t.title} label={t.title} onPress={() => router.push(t.href)} style={{ width: 150, height: 110, borderRadius: 16, overflow: "hidden", backgroundColor: C.navy800 }}>
+            {imageFor(config, t.slot) ? <Image source={imageFor(config, t.slot)!} style={{ position: "absolute", width: "100%", height: "100%" }} resizeMode="cover" /> : null}
+            <LinearGradient colors={["rgba(7,27,71,0.05)", "rgba(7,27,71,0.9)"]} style={{ flex: 1, justifyContent: "flex-end", padding: 8 }}><Text style={{ color: C.white, fontWeight: "900" }}>{t.title}</Text></LinearGradient>
+          </PressScale>
+        ))}
+      </ScrollView>
 
       <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 20, marginTop: 18 }}>
         <View style={{ flex: 1 }}><PressScale label="Belgelerimiz" onPress={() => router.push("/belgeler")} style={{ backgroundColor: "#f2f5fb", borderRadius: 16, padding: 14, gap: 4 }}>

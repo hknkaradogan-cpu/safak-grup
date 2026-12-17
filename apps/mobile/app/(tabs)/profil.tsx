@@ -77,6 +77,12 @@ export default function Profile() {
       </FadeIn>
       {DEMO && <Btn kind="danger" icon="refresh" title="Önizleme verilerini sıfırla" onPress={async () => { if (await ask("Sıfırla", "Bu cihazdaki önizleme verileri silinsin mi?", { ok: "Sıfırla", destructive: true })) { await resetDemo(); await signOut(); reloadConfig(); } }} />}
       <UpdateCheck />
+      <Card>
+        <H icon="apps">Hesabım</H>
+        {([["cart", "Sepetim", "/sepet"], ["heart", "Favorilerim", "/favoriler"], ["calendar", "Rezervasyonlarım", "/islerim"], ["chatbubble-ellipses", "Yorumlarım", "/yorumlarim"], ["notifications", "Bildirimler", "/bildirimler"], ["gift", "Kampanyalar", "/kampanyalar"], ["headset", "Canlı yardım", "/canli-yardim"]] as const).map(([ic, t, href]) => (
+          <Btn key={t} kind="outline" icon={ic} title={t} onPress={() => router.push(href)} style={{ marginBottom: 8 }} />
+        ))}
+      </Card>
       <Card style={{ backgroundColor: "#fff8e1" }}>
         <H icon="heart">Bizi önerin</H>
         <Muted>Memnun kaldıysanız yakınlarınıza önerin: Google Play ve App Store bağlantımız gönderilir.</Muted>

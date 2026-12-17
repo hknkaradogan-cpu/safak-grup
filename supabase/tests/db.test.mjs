@@ -79,7 +79,7 @@ test("şema, seed ve roller", async () => {
   await db.query(`update public.profiles set role = 'personel' where id = $1`, [U.staff]);
 
   const prices = await db.query(`select count(*)::int c from public.price_items`);
-  assert.equal(prices.rows[0].c, 95);
+  assert.equal(prices.rows[0].c, 102);
   const pub = await db.query(`select value from public.settings where key = 'pricing_published'`);
   assert.equal(pub.rows[0].value, false, "örnek fiyatlar yayında olmamalı");
 
@@ -100,7 +100,7 @@ test("şema, seed ve roller", async () => {
   // Anonim kullanıcı fiyatları okuyabilir
   await as(db, "anon", null, async () => {
     const r = await db.query(`select count(*)::int c from public.price_items`);
-    assert.equal(r.rows[0].c, 95);
+    assert.equal(r.rows[0].c, 102);
   });
 
   // ------------------------------------------------ Rezervasyon ve müsaitlik

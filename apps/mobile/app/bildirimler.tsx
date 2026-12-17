@@ -1,7 +1,7 @@
 // Bildirimler: yeni randevu, atanan iş, durum değişiklikleri, mesajlar
 import { useCallback, useState } from "react";
 import { router, useFocusEffect, type Href } from "expo-router";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Btn, Card, H, Muted, Notice } from "@/components/ui";
 import { fmtDT } from "@/lib/labels";
@@ -21,7 +21,7 @@ export default function Notices() {
   if (!userId) return <View style={{ padding: 16 }}><Notice kind="info">Bildirimleri görmek için giriş yapın.</Notice><Btn icon="log-in" title="Giriş yap" onPress={() => router.push("/giris")} /></View>;
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-      {perm === false && <Notice kind="warn">Telefon bildirimleri kapalı. Telefonun Ayarlar → Uygulamalar → May Şafak Grup → Bildirimler bölümünden açabilirsiniz.</Notice>}
+      {perm === false && Platform.OS !== "web" && <Notice kind="warn">Telefon bildirimleri kapalı. Telefonun Ayarlar → Uygulamalar → May Şafak Grup → Bildirimler bölümünden açabilirsiniz.</Notice>}
       {list.length === 0 && <Card><H icon="notifications">Henüz bildirim yok</H><Muted>Randevu, görev ve mesaj bildirimleri burada görünür.</Muted></Card>}
       {list.map((n) => (
         <Pressable key={n.id} onPress={() => n.link && router.push(n.link as Href)} style={{ flexDirection: "row", gap: 12, backgroundColor: n.read ? C.white : "#fff8e1", borderRadius: 16, padding: 14, marginBottom: 10 }}>

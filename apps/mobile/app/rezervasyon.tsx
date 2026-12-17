@@ -1,7 +1,9 @@
 import { KScroll } from "@/components/KScroll";
+import { imageForQuote } from "@/lib/catalog16";
+import { consumePendingCartItem } from "@/lib/cart";
 import { useEffect, useMemo, useState } from "react";
 import { router } from "expo-router";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View, Image } from "react-native";
 import { calculateQuote, formatTL } from "@safak/pricing";
 import { Btn, Card, Check, Chips, Field, H, Muted, Notice } from "@/components/ui";
 import { CountUp, FadeIn } from "@/components/fx";
@@ -74,6 +76,7 @@ export default function Booking() {
     try {
       const r = await api<{ booking: { id: string; code: string; deposit?: number } }>("/api/bookings", { method: "POST", body: JSON.stringify({ quote: draft, day, slotId, ...f, kvkkConsent: kvkk }) });
       setDraft(null);
+      consumePendingCartItem();
       if (r.booking.deposit && r.booking.deposit > 0) { router.replace({ pathname: "/odeme", params: { id: r.booking.id, tur: "kapora" } }); return; }
       setDone(r.booking.code);
     } catch (e) {
@@ -85,6 +88,7 @@ export default function Booking() {
 
   return (
     <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      {imageForQuote(draft) ? <Image source={imageForQuote(draft)!} style={{ width: "100%", height: 150, borderRadius: 18, marginBottom: 12 }} resizeMode="cover" /> : null}
       <Card>
         <Muted>{quote.quoteOnly ? "Keşif randevusu" : config!.published ? "Toplam fiyat" : "Tahmini tutar"}</Muted>
         {!quote.quoteOnly && config?.depositPercent ? <Text style={{ color: C.muted, marginTop: 4 }}>{config.depositPercent >= 100 ? "Randevu, ödemenin tamamı yapılınca oluşur. Ödenecek:" : `Randevu, %${config.depositPercent} ön ödeme yapılınca oluşur. Ön ödeme:`} <Text style={{ fontWeight: "900", color: C.navy800 }}>{formatTL(Math.round((quote.total * config.depositPercent) / 100))}</Text></Text> : null}
