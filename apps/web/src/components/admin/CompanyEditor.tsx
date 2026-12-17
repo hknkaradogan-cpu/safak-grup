@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { adminFetch } from "./adminFetch";
 
-interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl: string; appStoreUrl: string; shareUrl?: string; staffEmailDomain?: string; minAppVersion: string; latestAppVersion: string }
+interface Company { name: string; slogan: string; phones: string[]; phoneNames?: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl: string; appStoreUrl: string; shareUrl?: string; staffEmailDomain?: string; minAppVersion: string; latestAppVersion: string }
 
 function ListField({ label, values, onChange, placeholder, type }: { label: string; values: string[]; onChange: (v: string[]) => void; placeholder: string; type: string }) {
   const list = values.length ? values : [""];
@@ -31,7 +31,7 @@ export function CompanyEditor() {
   async function save() {
     setBusy(true);
     try {
-      const saved = await adminFetch<Company>("/api/admin/company", { method: "PUT", body: JSON.stringify({ ...c, phones: c!.phones.filter(Boolean), emails: c!.emails.filter(Boolean) }) });
+      const saved = await adminFetch<Company>("/api/admin/company", { method: "PUT", body: JSON.stringify({ ...c, ...(() => { const ph = c!.phones.map((p, i) => [p.trim(), (c!.phoneNames?.[i] ?? "").trim()]).filter(([p]) => p); return { phones: ph.map((x) => x[0]), phoneNames: ph.map((x) => x[1]) }; })(), emails: c!.emails.filter(Boolean) }) });
       setC(saved);
       setMsg({ kind: "ok", text: "Kaydedildi. Sitenin alt kısmında ve mobil uygulamada hemen görünür." });
     } catch (e) { setMsg({ kind: "err", text: (e as Error).message }); }
@@ -47,7 +47,17 @@ export function CompanyEditor() {
         <div className="field"><label>Slogan</label><input value={c.slogan} onChange={(e) => setC({ ...c, slogan: e.target.value })} /></div>
       </div>
       <div className="row">
-        <ListField label="Telefonlar" type="tel" placeholder="0850 xxx xx xx" values={c.phones} onChange={(phones) => setC({ ...c, phones })} />
+        <div className="field">
+          <label>Telefonlar</label>
+          {(c.phones.length ? c.phones : [""]).map((v, i, arr) => (
+            <div key={i} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <input type="tel" value={v} placeholder="0850 xxx xx xx" aria-label={`Telefon ${i + 1}`} style={{ flex: "1 1 160px" }} onChange={(e) => setC({ ...c, phones: arr.map((x, j) => (j === i ? e.target.value : x)), phoneNames: arr.map((_, j) => c.phoneNames?.[j] ?? "") })} />
+              <input value={c.phoneNames?.[i] ?? ""} placeholder="Kime ait? (ör. Hakan Bey – Yönetici)" aria-label={`Telefon ${i + 1} kime ait`} style={{ flex: "1 1 200px" }} onChange={(e) => setC({ ...c, phones: [...arr], phoneNames: arr.map((_, j) => (j === i ? e.target.value : c.phoneNames?.[j] ?? "")) })} />
+              {arr.length > 1 && <button type="button" className="btn btn-outline btn-sm" aria-label="Sil" onClick={() => setC({ ...c, phones: arr.filter((_, j) => j !== i), phoneNames: arr.map((_, j) => c.phoneNames?.[j] ?? "").filter((_, j) => j !== i) })}>✕</button>}
+            </div>
+          ))}
+          {c.phones.length < 6 && <button type="button" className="btn btn-outline btn-sm" style={{ justifySelf: "start" }} onClick={() => setC({ ...c, phones: [...(c.phones.length ? c.phones : [""]), ""], phoneNames: [...(c.phones.length ? c.phones : [""]).map((_, j) => c.phoneNames?.[j] ?? ""), ""] })}>+ Telefon ekle</button>}
+        </div>
         <ListField label="E-postalar" type="email" placeholder="info@alanadiniz.com" values={c.emails} onChange={(emails) => setC({ ...c, emails })} />
       </div>
       <div className="row">

@@ -23,7 +23,7 @@ export default async function Contact() {
           </div>
           <aside className="card">
             <h3>İletişim bilgileri</h3>
-            {c.phones.map((p) => <p key={p}>☎ <a href={`tel:${p.replace(/[^\d+]/g, "")}`}>{p}</a></p>)}
+            {c.phones.map((p, i) => <p key={p}>☎ {c.phoneNames?.[i] ? <b>{c.phoneNames[i]}: </b> : null}<a href={`tel:${p.replace(/[^\d+]/g, "")}`}>{p}</a></p>)}
             {c.whatsapp && <p>💬 <a href={`https://wa.me/${c.whatsapp.replace(/\D/g, "")}`}>WhatsApp</a></p>}
             {c.emails.map((e) => <p key={e}>✉ <a href={`mailto:${e}`}>{e}</a></p>)}
             {c.address && <p>📍 {c.address}</p>}

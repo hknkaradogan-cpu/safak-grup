@@ -13,8 +13,8 @@ export function Footer({ company }: { company: Company }) {
         <div>
           <h4>{company.name || "ŞAFAK GRUP"}</h4>
           <p>{company.slogan}</p>
-          {company.phones.map((p) => (
-            <p key={p} style={{ margin: "0 0 6px" }}><a href={tel(p)}>☎ {p}</a></p>
+          {company.phones.map((p, i) => (
+            <p key={p} style={{ margin: "0 0 6px" }}><a href={tel(p)}>☎ {company.phoneNames?.[i] ? `${company.phoneNames[i]} · ` : ""}{p}</a></p>
           ))}
           {company.whatsapp && <p style={{ margin: "0 0 6px" }}><a href={`https://wa.me/${company.whatsapp.replace(/\D/g, "")}`}>💬 WhatsApp</a></p>}
           {company.emails.map((e) => (

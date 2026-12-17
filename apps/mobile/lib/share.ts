@@ -1,15 +1,20 @@
 // Uygulamayı paylaşma: WhatsApp, SMS, e-posta veya telefonun paylaş menüsü
 import { Linking, Platform, Share } from "react-native";
 import type { Company } from "./api";
-import { API_URL } from "./supabase";
+
+/** Mağazalara çıkana kadar indirme GitHub üzerinden (giriş gerektirmez) */
+export const DOWNLOAD_PAGE = "https://hknkaradogan-cpu.github.io/safak-grup/";
+export const ANDROID_APK = "https://github.com/hknkaradogan-cpu/safak-grup/releases/download/android-son/Safak-Grup.apk";
 
 /** İndirme bağlantıları: yönetici "Bilgiler"de mağaza linklerini girdiyse onlar, yoksa web sitesi */
 export function downloadLinks(c: Company | null | undefined) {
   const out: string[] = [];
-  if (c?.shareUrl) out.push(`İndir (Android, iPhone, web): ${c.shareUrl}`);
+  const page = c?.shareUrl && !/claude\.ai/.test(c.shareUrl) ? c.shareUrl : DOWNLOAD_PAGE;
+  if (!c?.playStoreUrl) out.push(`Android: ${ANDROID_APK}`);
+  if (!c?.appStoreUrl) out.push(`iPhone / web: ${page.replace(/\/?$/, "/")}app/`);
   if (c?.playStoreUrl) out.push(`Android (Google Play): ${c.playStoreUrl}`);
   if (c?.appStoreUrl) out.push(`iPhone (App Store): ${c.appStoreUrl}`);
-  if (!c?.shareUrl && API_URL && /^https:\/\//.test(API_URL)) out.push(`Web sitesi: ${API_URL}`);
+  out.push(`Tüm seçenekler: ${page}`);
   return out;
 }
 
@@ -18,7 +23,7 @@ export function customerInvite(c: Company | null | undefined) {
   const store: string[] = [];
   if (c?.playStoreUrl) store.push(`Android (Google Play): ${c.playStoreUrl}`);
   if (c?.appStoreUrl) store.push(`iPhone (App Store): ${c.appStoreUrl}`);
-  const links = store.length ? store : c?.shareUrl ? [`İndir: ${c.shareUrl}`] : downloadLinks(c);
+  const links = store.length ? [...store, ...downloadLinks(c).filter((l) => l.startsWith("Tüm"))] : downloadLinks(c);
   return [`${c?.name || "Şafak Grup"}'u öneriyorum: temizlik fiyatını anında görüp randevu alabilirsin.`, ...(links.length ? links : ["Google Play ve App Store'da \"Şafak Grup\" adıyla arayın."])].join("\n");
 }
 

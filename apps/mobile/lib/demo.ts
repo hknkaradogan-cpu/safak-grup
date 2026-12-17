@@ -37,7 +37,7 @@ interface State {
   prices: { key: string; grp: string; label: string; unit: string; amount: number; sort: number }[];
   published: boolean;
   depositPercent: number;
-  company: { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl: string; appStoreUrl: string; shareUrl?: string; staffEmailDomain?: string; minAppVersion: string; latestAppVersion: string };
+  company: { name: string; slogan: string; phones: string[]; phoneNames?: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl: string; appStoreUrl: string; shareUrl?: string; staffEmailDomain?: string; minAppVersion: string; latestAppVersion: string };
   images: { id: string; slot: string; url: string }[];
   documents: DemoDocument[];
   chat: ChatMsg[];
@@ -75,7 +75,7 @@ function fresh(): State {
     chat: [],
     accessRequests: [],
     insurance: {},
-    company: { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", shareUrl: "https://claude.ai/artifact/Hz4bEzCxFqe6CmmA4rb1VE", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" },
+    company: { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", shareUrl: "https://hknkaradogan-cpu.github.io/safak-grup/", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" },
     images: [],
     bookings: [],
     staffRequests: [],
@@ -101,7 +101,7 @@ async function st(fresh_ = false): Promise<State> {
     state!.chat ??= [];
     state!.accessRequests ??= [];
     state!.insurance ??= {};
-    if (state!.company.shareUrl === undefined) state!.company.shareUrl = "https://claude.ai/artifact/Hz4bEzCxFqe6CmmA4rb1VE";
+    if (state!.company.shareUrl === undefined || /claude\.ai/.test(state!.company.shareUrl)) state!.company.shareUrl = "https://hknkaradogan-cpu.github.io/safak-grup/";
     if (!state!.fullPay) { state!.depositPercent = 100; state!.fullPay = true; }
     for (const b of state!.bookings) {
       b.areas ??= jobAreas(b.input);
@@ -301,7 +301,8 @@ export async function demoApi(path: string, init: RequestInit = {}): Promise<unk
       const domainOf = (x: unknown) => { const d = String(x ?? "").trim().toLowerCase().replace(/^@/, ""); return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) ? d : "maysafak.com"; };
       const anyHttps = (x: unknown) => { try { const u = new URL(String(x ?? "").trim()); return u.protocol === "https:" ? u.toString() : ""; } catch { return ""; } };
       const url = (x: unknown, host: string) => { try { const u = new URL(String(x ?? "").trim()); return u.protocol === "https:" && u.hostname === host ? u.toString() : ""; } catch { return ""; } };
-      s.company = { ...s.company, ...c, phones: (c.phones ?? []).filter(Boolean), emails: (c.emails ?? []).filter(Boolean),
+      const ph = (c.phones ?? []).map((p, i) => ({ p: String(p ?? "").trim(), n: String(c.phoneNames?.[i] ?? "").trim().slice(0, 60) })).filter((x) => x.p).slice(0, 6);
+      s.company = { ...s.company, ...c, phones: ph.map((x) => x.p), phoneNames: ph.map((x) => x.n), emails: (c.emails ?? []).filter(Boolean),
         playStoreUrl: url(c.playStoreUrl, "play.google.com"), appStoreUrl: url(c.appStoreUrl, "apps.apple.com"), shareUrl: anyHttps(c.shareUrl), staffEmailDomain: domainOf(c.staffEmailDomain),
         minAppVersion: v(c.minAppVersion, s.company.minAppVersion ?? "1.0.0"), latestAppVersion: v(c.latestAppVersion, s.company.latestAppVersion ?? "1.0.0") };
       await save(); return s.company;

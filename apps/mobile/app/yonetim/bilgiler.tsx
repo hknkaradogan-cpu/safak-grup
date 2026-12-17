@@ -23,6 +23,27 @@ function ListEditor({ label, values, onChange, keyboardType, placeholder }: { la
   );
 }
 
+/** Telefon + kime ait olduğu (ör. "Hakan Bey – Yönetici", "Rezervasyon hattı") */
+function PhoneEditor({ phones, names, onChange }: { phones: string[]; names: string[]; onChange: (p: string[], n: string[]) => void }) {
+  const list = phones.length ? phones : [""];
+  const nm = list.map((_, i) => names[i] ?? "");
+  return (
+    <View style={{ marginBottom: 8 }}>
+      {list.map((v, i) => (
+        <View key={i} style={{ backgroundColor: "#f6f8fc", borderRadius: 12, padding: 10, marginBottom: 8 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Text style={{ fontWeight: "800", color: C.navy800 }}>Telefon {list.length > 1 ? i + 1 : ""}</Text>
+            {list.length > 1 && <Pressable accessibilityLabel={`Telefon ${i + 1} sil`} onPress={() => onChange(list.filter((_, j) => j !== i), nm.filter((_, j) => j !== i))} style={{ padding: 6 }}><Text style={{ color: C.err, fontWeight: "900", fontSize: 18 }}>✕</Text></Pressable>}
+          </View>
+          <Field label="Numara" value={v} keyboardType="phone-pad" placeholder="0850 xxx xx xx" onChangeText={(t) => onChange(list.map((x, j) => (j === i ? t : x)), nm)} />
+          <Field label="Kime ait? (isim / görev)" value={nm[i]} placeholder="ör. Hakan Bey – Yönetici" onChangeText={(t) => onChange(list, nm.map((x, j) => (j === i ? t : x)))} />
+        </View>
+      ))}
+      {list.length < 6 && <Btn kind="outline" title="+ Telefon ekle" onPress={() => onChange([...list, ""], [...nm, ""])} />}
+    </View>
+  );
+}
+
 export default function CompanyInfo() {
   const { reloadConfig } = useApp();
   const [c, setC] = useState<Company | null>(null);
@@ -34,7 +55,7 @@ export default function CompanyInfo() {
   async function save() {
     setBusy(true);
     try {
-      const saved = await api<Company>("/api/admin/company", { method: "PUT", body: JSON.stringify({ ...c, phones: c!.phones.filter(Boolean), emails: c!.emails.filter(Boolean) }) });
+      const saved = await api<Company>("/api/admin/company", { method: "PUT", body: JSON.stringify({ ...c, emails: c!.emails.filter(Boolean) }) });
       setC(saved); reloadConfig();
       setMsg({ kind: "ok", text: "Kaydedildi. Sitenin alt kısmında ve uygulamada görünür." });
     } catch (e) { setMsg({ kind: "err", text: (e as Error).message }); }
@@ -50,7 +71,7 @@ export default function CompanyInfo() {
       </Card>
       <Card>
         <H>Telefon numaraları</H>
-        <ListEditor label="Telefon" keyboardType="phone-pad" placeholder="0850 xxx xx xx" values={c.phones} onChange={(phones) => setC({ ...c, phones })} />
+        <PhoneEditor phones={c.phones} names={c.phoneNames ?? []} onChange={(phones, phoneNames) => setC({ ...c, phones, phoneNames })} />
         <Field label="WhatsApp" keyboardType="phone-pad" value={c.whatsapp} onChangeText={(v) => setC({ ...c, whatsapp: v })} placeholder="05xx xxx xx xx" />
       </Card>
       <Card>

@@ -13,7 +13,7 @@ export const DEMO = !isConfigured && process.env.NODE_ENV !== "production";
 
 export interface PriceRow { key: string; grp: string; label: string; unit: string; amount: number; sort: number }
 export interface Company {
-  name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string;
+  name: string; slogan: string; phones: string[]; phoneNames: string[]; emails: string[]; whatsapp: string; address: string; city: string;
   /** Mağaza bağlantıları: boşsa sitede "Yakında" görünür */
   playStoreUrl: string; appStoreUrl: string; shareUrl: string; staffEmailDomain: string;
   /** Bu sürümden eski uygulamalar açılışta güncelleme ister (zorunlu güncelleme) */
@@ -40,7 +40,7 @@ export const IMAGE_SLOTS: { slot: string; label: string }[] = [
   { slot: "galeri", label: "Galeri / Referans fotoğrafları" },
 ];
 
-export const EMPTY_COMPANY: Company = { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", shareUrl: "", staffEmailDomain: "maysafak.com", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" };
+export const EMPTY_COMPANY: Company = { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], phoneNames: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", shareUrl: "", staffEmailDomain: "maysafak.com", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" };
 
 const ver = (v: unknown, d: string) => (typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v.trim()) ? v.trim() : d);
 /** Yalnızca resmi mağaza adreslerine izin ver */
@@ -58,6 +58,7 @@ export function normalizeCompany(v: Record<string, unknown> | null | undefined):
     name: String(o.name ?? EMPTY_COMPANY.name),
     slogan: String(o.slogan ?? EMPTY_COMPANY.slogan),
     phones: list(o.phones, o.phone),
+    phoneNames: list(o.phones, o.phone).map((_, i) => String((Array.isArray(o.phoneNames) ? o.phoneNames[i] : "") ?? "").trim().slice(0, 60)),
     emails: list(o.emails, o.email),
     whatsapp: String(o.whatsapp ?? ""),
     address: String(o.address ?? ""),

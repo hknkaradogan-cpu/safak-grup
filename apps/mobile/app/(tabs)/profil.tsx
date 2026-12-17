@@ -1,3 +1,4 @@
+import { phoneLabel } from "@/lib/api";
 import { KScroll } from "@/components/KScroll";
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
@@ -67,7 +68,7 @@ export default function Profile() {
       <FadeIn delay={120}>
         <Card>
           <H icon="call">{config?.company.name ?? "Şafak Grup"}</H>
-          {config?.company.phones.map((p) => <Btn key={p} kind="gold" icon="call" title={p} onPress={() => tel(p)} style={{ marginBottom: 8 }} />)}
+          {config?.company.phones.map((p, i) => <Btn key={p} kind="gold" icon="call" title={phoneLabel(config.company, i)} onPress={() => tel(p)} style={{ marginBottom: 8 }} />)}
           {config?.company.whatsapp ? <Btn kind="outline" icon="logo-whatsapp" title="WhatsApp" onPress={() => Linking.openURL(`https://wa.me/${config.company.whatsapp.replace(/\D/g, "")}`)} style={{ marginBottom: 8 }} /> : null}
           {config?.company.emails.map((e) => <Btn key={e} kind="outline" icon="mail" title={e} onPress={() => Linking.openURL(`mailto:${e}`)} style={{ marginBottom: 8 }} />)}
           {config?.company.address ? <Muted>📍 {config.company.address}</Muted> : null}

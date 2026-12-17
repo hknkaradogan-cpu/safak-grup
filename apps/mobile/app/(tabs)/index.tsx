@@ -1,3 +1,4 @@
+import { phoneLabel } from "@/lib/api";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -122,7 +123,7 @@ export default function Home() {
       {config && (config.company.phones.length > 0 || config.company.emails.length > 0) && (
         <FadeIn delay={420} style={{ marginHorizontal: 20, marginTop: 14, backgroundColor: C.navy800, borderRadius: 18, padding: 18, gap: 6 }}>
           <Text style={{ color: C.gold, fontWeight: "900", fontSize: 16 }}>{config.company.name}</Text>
-          {config.company.phones.map((p) => <Text key={p} style={{ color: C.white, fontSize: 16, fontWeight: "700" }}>☎ {p}</Text>)}
+          {config.company.phones.map((p, i) => <Text key={p} style={{ color: C.white, fontSize: 16, fontWeight: "700" }}>☎ {phoneLabel(config.company, i)}</Text>)}
           {config.company.emails.map((e) => <Text key={e} style={{ color: "#c9d5ee" }}>✉ {e}</Text>)}
         </FadeIn>
       )}
