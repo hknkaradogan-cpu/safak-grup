@@ -3,22 +3,24 @@ import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { ScrollView, Text, View } from "react-native";
 import { FadeIn } from "@/components/fx";
-import { DemoBanner, Muted, Notice, PressScale } from "@/components/ui";
-import { adminBookings, adminStaffRequests } from "@/lib/data";
+import { Btn, DemoBanner, Muted, Notice, PressScale } from "@/components/ui";
+import { adminBookings, adminStaffRequests, listStaff } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { DEMO } from "@/lib/supabase";
 import { C } from "@/lib/theme";
 
 export default function AdminHome() {
   const { profile, config } = useApp();
-  const [counts, setCounts] = useState({ pending: 0, requests: 0 });
+  const [counts, setCounts] = useState({ pending: 0, requests: 0, staff: 0 });
   useFocusEffect(useCallback(() => {
     if (profile?.role !== "yonetici") return;
-    Promise.all([adminBookings("beklemede"), adminStaffRequests()]).then(([b, r]) => setCounts({ pending: b.length, requests: r.filter((x) => x.status === "yeni").length })).catch(() => {});
+    Promise.all([adminBookings("beklemede"), adminStaffRequests(), listStaff(true)]).then(([b, r, st]) => setCounts({ pending: b.length, requests: r.filter((x) => x.status === "yeni").length, staff: st.filter((x) => !x.approved).length })).catch(() => {});
   }, [profile]));
-  if (profile?.role !== "yonetici") return <View style={{ padding: 16 }}><Notice kind="err">Bu bölüm yalnızca yönetici hesabı içindir.</Notice></View>;
+  if (profile?.role !== "yonetici") return <View style={{ padding: 16 }}><Notice kind="err">Bu bölüm yalnızca yönetici hesabı içindir.</Notice><Btn icon="log-in" title="Yönetici girişi" onPress={() => router.replace({ pathname: "/giris", params: { tur: "yonetici" } })} /></View>;
   const ITEMS = [
     { href: "/yonetim/rezervasyonlar", icon: "calendar", title: "Rezervasyonlar", sub: "Onayla, kesin fiyat gir, personel ata", badge: counts.pending },
+    { href: "/yonetim/odemeler", icon: "wallet", title: "Ödemeler", sub: "Kapora, güvencede bekleyen, aktarılan" },
+    { href: "/yonetim/personeller", icon: "id-card", title: "Personeller", sub: "Kayıt onayı, izinler", badge: counts.staff },
     { href: "/yonetim/talepler", icon: "people", title: "Personel talepleri", sub: "İşletmelerden gelen talepler", badge: counts.requests },
     { href: "/yonetim/fiyatlar", icon: "pricetags", title: "Fiyatları düzenle", sub: "Tüm fiyatları kendiniz yazın, kaydedin" },
     { href: "/yonetim/fotograflar", icon: "images", title: "Fotoğraflar", sub: "Ana sayfa, hizmetler ve galeri" },

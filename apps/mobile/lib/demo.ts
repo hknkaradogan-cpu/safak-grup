@@ -1,45 +1,64 @@
 // ÖNİZLEME SÜRÜMÜ: sunucu olmadan bütün uygulamayı denemek için cihaz içi veri.
 // Veriler yalnızca bu telefonda (AsyncStorage) tutulur. Gerçek sürümde web API ve Supabase kullanılır.
+// Ödemeler burada YALNIZCA SİMÜLE edilir: kart bilgisi istenmez, para hareketi olmaz.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   CATALOG, calculateQuote, isValidTrPhone, normalizePhone, validateStaffRequest,
   type PriceLine, type QuoteInput, type StaffRequestInput,
 } from "@safak/pricing";
+import { sha256 } from "./sha256";
 
-export const DEMO_STAFF = { id: "demo-personel", full_name: "Ayşe K. (örnek personel)" };
 export type Role = "musteri" | "personel" | "ekip_sefi" | "yonetici";
+export type PaymentState = "kapora_bekliyor" | "kapora_odendi" | "kalan_bekliyor" | "emanette" | "aktarildi" | "iade";
 
+export interface Account {
+  id: string; role: Role; full_name: string; phone: string; username?: string; pass: string; approved: boolean; created_at: string;
+  city?: string; district?: string; address?: string;
+}
+export interface Payment { kind: "kapora" | "kalan" | "aktarim" | "iade"; amount: number; at: string }
 export interface DemoBooking {
-  id: string; code: string; category: string; input: QuoteInput; price_lines: PriceLine[]; total: number; price_published: boolean;
+  id: string; code: string; customer_id: string; category: string; input: QuoteInput; price_lines: PriceLine[]; total: number; price_published: boolean;
   day: string; slot_id: number; slot_label: string; city: string; district: string; address: string; phone: string; note: string | null;
   status: string; created_at: string; events: { status: string; created_at: string }[]; photos: { kind: string; uri: string }[]; assigned: string[];
+  deposit_percent: number; deposit: number; paid: number; payment_state: PaymentState; payments: Payment[]; customer_approved_at: string | null;
 }
 interface State {
-  v: 1;
+  v: 2;
   prices: { key: string; grp: string; label: string; unit: string; amount: number; sort: number }[];
   published: boolean;
+  depositPercent: number;
   company: { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string };
   images: { id: string; slot: string; url: string }[];
   bookings: DemoBooking[];
   staffRequests: (StaffRequestInput & { id: string; created_at: string; status: string })[];
-  leaves: { id: string; start_date: string; end_date: string; reason: string | null; status: string }[];
-  user: { role: Role; full_name: string; phone: string } | null;
+  leaves: { id: string; staff_id: string; start_date: string; end_date: string; reason: string | null; status: string }[];
+  accounts: Account[];
+  session: string | null;
 }
 
-const KEY = "safak.onizleme.v1";
+const KEY = "safak.onizleme.v2";
 const SLOTS = [{ id: 1, label: "08:00 – 12:00", capacity: 2 }, { id: 2, label: "12:00 – 16:00", capacity: 2 }, { id: 3, label: "16:00 – 20:00", capacity: 1 }];
+/** Önizleme için hazır hesaplar (ekranda gösterilir) */
+export const DEMO_LOGINS = { yonetici: { username: "yonetici", password: "1234" }, personel: { phone: "05320000001", password: "1234" } };
+const hash = (p: string) => sha256(`safak-onizleme:${p}`);
 
 function fresh(): State {
+  const now = new Date().toISOString();
   return {
-    v: 1,
+    v: 2,
     prices: CATALOG.map((c, i) => ({ key: c.key, grp: c.group, label: c.label, unit: c.unit, amount: c.sample, sort: i })),
     published: false,
+    depositPercent: 50,
     company: { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "" },
     images: [],
     bookings: [],
     staffRequests: [],
     leaves: [],
-    user: null,
+    accounts: [
+      { id: "acc-yonetici", role: "yonetici", full_name: "Yönetici", phone: "", username: DEMO_LOGINS.yonetici.username, pass: hash(DEMO_LOGINS.yonetici.password), approved: true, created_at: now },
+      { id: "acc-personel-1", role: "personel", full_name: "Ayşe K. (örnek personel)", phone: DEMO_LOGINS.personel.phone, pass: hash(DEMO_LOGINS.personel.password), approved: true, created_at: now },
+    ],
+    session: null,
   };
 }
 
@@ -62,10 +81,10 @@ export async function resetDemo() { state = fresh(); await save(); }
 const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 const now = () => new Date().toISOString();
 const todayStr = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
-class DemoError extends Error { constructor(m: string, public status = 400, public issues?: Record<string, string>) { super(m); } }
-export { DemoError };
-
+export class DemoError extends Error { constructor(m: string, public status = 400, public issues?: Record<string, string>) { super(m); } }
 function priceTable(s: State) { return Object.fromEntries(s.prices.map((p) => [p.key, p.amount])); }
+const pub = (a: Account) => ({ id: a.id, role: a.role, full_name: a.full_name, phone: a.phone, city: a.city ?? "", district: a.district ?? "", address: a.address ?? "" });
+export type PublicAccount = ReturnType<typeof pub>;
 
 /** Tarayıcıda geçici blob: adresini kalıcı veri adresine çevirir (sayfa yenilenince kaybolmasın) */
 export async function persistUri(uri: string): Promise<string> {
@@ -74,15 +93,70 @@ export async function persistUri(uri: string): Promise<string> {
   return await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(blob); });
 }
 
-// ------------------------------------------------------------- kullanıcı
-export async function demoUser() { return (await st()).user; }
-export async function demoSignIn(role: Role) {
+// ------------------------------------------------------------- hesaplar ve giriş
+export async function demoCurrent(): Promise<PublicAccount | null> {
   const s = await st();
-  s.user = { role, full_name: role === "yonetici" ? "Yönetici (önizleme)" : role === "personel" ? DEMO_STAFF.full_name : "Müşteri (önizleme)", phone: role === "musteri" ? "05320000000" : "" };
-  await save();
-  return s.user;
+  const a = s.accounts.find((x) => x.id === s.session);
+  return a ? pub(a) : null;
 }
-export async function demoSignOut() { const s = await st(); s.user = null; await save(); }
+async function me(): Promise<Account> {
+  const s = await st();
+  const a = s.accounts.find((x) => x.id === s.session);
+  if (!a) throw new DemoError("Giriş yapmalısınız.", 401);
+  return a;
+}
+
+export async function demoLogin(kind: "musteri" | "personel" | "yonetici", identifier: string, password: string): Promise<PublicAccount> {
+  const s = await st();
+  const idf = identifier.trim().toLocaleLowerCase("tr");
+  const a = s.accounts.find((x) =>
+    kind === "yonetici" ? x.role === "yonetici" && x.username === idf
+      : kind === "personel" ? (x.role === "personel" || x.role === "ekip_sefi") && x.phone === normalizePhone(idf)
+        : x.role === "musteri" && x.phone === normalizePhone(idf));
+  if (!a || a.pass !== hash(password)) throw new DemoError(kind === "yonetici" ? "Kullanıcı adı veya şifre hatalı." : "Telefon veya şifre hatalı.", 401);
+  if (!a.approved) throw new DemoError("Personel kaydınız yönetici onayı bekliyor. Onaylandığında giriş yapabilirsiniz.", 403);
+  s.session = a.id; await save();
+  return pub(a);
+}
+
+export async function demoRegister(kind: "musteri" | "personel", f: { full_name: string; phone: string; password: string; city?: string; district?: string; address?: string }): Promise<PublicAccount | null> {
+  const s = await st();
+  const issues: Record<string, string> = {};
+  if (f.full_name.trim().length < 3) issues.full_name = "Ad soyad girin.";
+  if (!isValidTrPhone(f.phone)) issues.phone = "Geçerli bir cep telefonu girin.";
+  if (f.password.length < 6) issues.password = "Şifre en az 6 karakter olmalı.";
+  if (kind === "musteri") {
+    if (!f.city?.trim()) issues.city = "Şehir girin.";
+    if (!f.district?.trim()) issues.district = "İlçe girin.";
+    if ((f.address ?? "").trim().length < 10) issues.address = "Açık adresinizi girin.";
+  }
+  const phone = normalizePhone(f.phone);
+  if (s.accounts.some((a) => a.phone === phone && (kind === "musteri" ? a.role === "musteri" : a.role !== "musteri"))) issues.phone = "Bu telefonla kayıtlı bir hesap var. Giriş yapın.";
+  if (Object.keys(issues).length) throw new DemoError("Eksik bilgiler var.", 422, issues);
+  const a: Account = {
+    id: `acc-${id()}`, role: kind === "musteri" ? "musteri" : "personel", full_name: f.full_name.trim(), phone, pass: hash(f.password),
+    approved: kind === "musteri", created_at: now(), city: f.city?.trim(), district: f.district?.trim(), address: f.address?.trim(),
+  };
+  s.accounts.push(a);
+  if (kind === "musteri") s.session = a.id;
+  await save();
+  return kind === "musteri" ? pub(a) : null;
+}
+
+export async function demoUpdateAddress(f: { city: string; district: string; address: string; phone?: string }) {
+  const a = await me();
+  a.city = f.city.trim(); a.district = f.district.trim(); a.address = f.address.trim();
+  if (f.phone && isValidTrPhone(f.phone)) a.phone = normalizePhone(f.phone);
+  await save(); return pub(a);
+}
+export async function demoLogout() { const s = await st(); s.session = null; await save(); }
+
+export async function demoStaffAccounts() {
+  return (await st()).accounts.filter((a) => a.role === "personel" || a.role === "ekip_sefi").map((a) => ({ ...pub(a), approved: a.approved, created_at: a.created_at }));
+}
+export async function demoSetStaffApproved(accId: string, approved: boolean) {
+  const s = await st(); const a = s.accounts.find((x) => x.id === accId); if (a) a.approved = approved; await save();
+}
 
 // ------------------------------------------------------------- API taklidi (web API ile aynı yollar)
 export async function demoApi(path: string, init: RequestInit = {}): Promise<unknown> {
@@ -90,16 +164,16 @@ export async function demoApi(path: string, init: RequestInit = {}): Promise<unk
   const method = (init.method ?? "GET").toUpperCase();
   const url = new URL(path, "http://onizleme");
   const body = typeof init.body === "string" ? JSON.parse(init.body) : init.body;
-  await new Promise((r) => setTimeout(r, 180)); // gerçekçi küçük gecikme
+  await new Promise((r) => setTimeout(r, 160));
 
   switch (`${method} ${url.pathname}`) {
     case "GET /api/config": {
       const zones = s.prices.filter((p) => p.key.startsWith("transport.zone.")).map((p) => ({ code: p.key.slice(15), label: p.label }));
-      return { prices: priceTable(s), published: s.published, zones, company: s.company, images: s.images, demo: true, paymentsEnabled: false };
+      return { prices: priceTable(s), published: s.published, zones, company: s.company, images: s.images, demo: true, paymentsEnabled: true, depositPercent: s.depositPercent };
     }
     case "GET /api/availability": {
       const day = url.searchParams.get("gun") ?? "";
-      const dow = new Date(`${day}T12:00:00`).getDay(); // 0 = pazar
+      const dow = new Date(`${day}T12:00:00`).getDay();
       return {
         day,
         slots: SLOTS.map((sl) => {
@@ -109,22 +183,23 @@ export async function demoApi(path: string, init: RequestInit = {}): Promise<unk
       };
     }
     case "POST /api/bookings": {
-      if (!s.user) throw new DemoError("Randevu için giriş yapmalısınız.", 401);
+      const u = await me();
+      if (u.role !== "musteri") throw new DemoError("Randevu müşteri hesabıyla oluşturulur.", 403);
       const b = body as { quote: QuoteInput; day: string; slotId: number; city: string; district: string; address: string; phone: string; note?: string; kvkkConsent: boolean };
-      const issues: Record<string, string> = {};
-      if (!isValidTrPhone(b.phone ?? "")) issues.phone = "Geçerli bir cep telefonu girin.";
-      if (Object.keys(issues).length) throw new DemoError("Eksik bilgiler var.", 422, issues);
+      if (!isValidTrPhone(b.phone ?? "")) throw new DemoError("Eksik bilgiler var.", 422, { phone: "Geçerli bir cep telefonu girin." });
       const slot = SLOTS.find((x) => x.id === b.slotId);
       const taken = s.bookings.filter((x) => x.day === b.day && x.slot_id === b.slotId && x.status !== "iptal").length;
       if (!slot || taken >= slot.capacity) throw new DemoError("Seçtiğiniz saat az önce doldu. Lütfen başka bir saat seçin.", 409);
       const q = calculateQuote(b.quote, priceTable(s), s.published);
+      const deposit = Math.round((q.total * s.depositPercent) / 100);
       const booking: DemoBooking = {
-        id: id(), code: Math.random().toString(36).slice(2, 10).toUpperCase(), category: b.quote.category, input: b.quote, price_lines: q.lines, total: q.total, price_published: s.published,
+        id: id(), code: Math.random().toString(36).slice(2, 10).toUpperCase(), customer_id: u.id, category: b.quote.category, input: b.quote, price_lines: q.lines, total: q.total, price_published: s.published,
         day: b.day, slot_id: b.slotId, slot_label: slot.label, city: b.city, district: b.district, address: b.address, phone: normalizePhone(b.phone), note: b.note || null,
         status: "beklemede", created_at: now(), events: [{ status: "beklemede", created_at: now() }], photos: [], assigned: [],
+        deposit_percent: s.depositPercent, deposit, paid: 0, payment_state: deposit > 0 ? "kapora_bekliyor" : "kapora_odendi", payments: [], customer_approved_at: null,
       };
       s.bookings.unshift(booking); await save();
-      return { booking: { id: booking.id, code: booking.code, total: booking.total, published: s.published }, paymentsEnabled: false };
+      return { booking: { id: booking.id, code: booking.code, total: booking.total, deposit, published: s.published }, paymentsEnabled: true };
     }
     case "POST /api/staff-requests": {
       const r = body as StaffRequestInput;
@@ -168,42 +243,98 @@ export const IMAGE_SLOTS = [
   { slot: "ozel-temizlik-hizmetleri", label: "Özel Temizlik" }, { slot: "personel", label: "Personel Kiralama" }, { slot: "galeri", label: "Galeri / Referans fotoğrafları" },
 ];
 
-// ------------------------------------------------------------- rezervasyon işlemleri (Supabase yerine)
+// ------------------------------------------------------------- rezervasyon ve ödeme işlemleri
 export async function demoBookings() { return (await st()).bookings; }
+export async function demoMyBookings() { const u = await me(); return (await st()).bookings.filter((b) => b.customer_id === u.id); }
 export async function demoStaffRequests() { return (await st()).staffRequests; }
-export async function demoLeaves() { return (await st()).leaves; }
+export async function demoMyLeaves() { const u = await me(); return (await st()).leaves.filter((l) => l.staff_id === u.id); }
+export async function demoAllLeaves() { const s = await st(); return s.leaves.map((l) => ({ ...l, name: s.accounts.find((a) => a.id === l.staff_id)?.full_name ?? "" })); }
+export async function demoSetLeave(lid: string, status: string) { const s = await st(); const l = s.leaves.find((x) => x.id === lid); if (l) l.status = status; await save(); }
+export async function demoGetDeposit() { return (await st()).depositPercent; }
+export async function demoSetDeposit(p: number) { const s = await st(); s.depositPercent = Math.max(0, Math.min(100, Math.round(p))); await save(); return s.depositPercent; }
+
+function find(s: State, bid: string) { const b = s.bookings.find((x) => x.id === bid); if (!b) throw new DemoError("Kayıt bulunamadı", 404); return b; }
+function event(b: DemoBooking, status: string) { b.events.push({ status, created_at: now() }); }
 
 async function setStatus(bid: string, status: string) {
-  const s = await st();
-  const b = s.bookings.find((x) => x.id === bid);
-  if (!b) throw new DemoError("Kayıt bulunamadı", 404);
-  b.status = status; b.events.push({ status, created_at: now() }); await save();
+  const s = await st(); const b = find(s, bid);
+  b.status = status; event(b, status); await save();
 }
 export async function demoCancel(bid: string) {
-  const b = (await st()).bookings.find((x) => x.id === bid);
-  if (!b || !["beklemede", "onaylandi"].includes(b.status)) throw new DemoError("İptal edilemez");
+  const s = await st(); const b = find(s, bid);
+  if (!["beklemede", "onaylandi"].includes(b.status)) throw new DemoError("Bu aşamada iptal edilemez.");
+  if (b.paid > 0) { b.payment_state = "iade"; b.payments.push({ kind: "iade", amount: b.paid, at: now() }); }
   await setStatus(bid, "iptal");
 }
-export async function demoApprove(bid: string) {
-  const s = await st(); const b = s.bookings.find((x) => x.id === bid)!;
-  if (!b.assigned.length) b.assigned.push(DEMO_STAFF.id);
+export async function demoApprove(bid: string, staffId?: string) {
+  const s = await st(); const b = find(s, bid);
+  if (b.payment_state === "kapora_bekliyor") throw new DemoError("Kapora ödenmeden randevu onaylanamaz.");
+  const staff = staffId ?? s.accounts.find((a) => a.role === "personel" && a.approved)?.id;
+  if (!staff) throw new DemoError("Onaylı personel yok. Önce Personeller bölümünden personel onaylayın.");
+  if (!b.assigned.includes(staff)) b.assigned.push(staff);
   await setStatus(bid, "onaylandi");
 }
+export async function demoAssign(bid: string, staffId: string) { const s = await st(); const b = find(s, bid); if (!b.assigned.includes(staffId)) b.assigned.push(staffId); await save(); }
 export async function demoSetTotal(bid: string, total: number) {
-  const s = await st(); const b = s.bookings.find((x) => x.id === bid)!; b.total = total; b.price_published = true; await save();
+  const s = await st(); const b = find(s, bid);
+  b.total = total; b.price_published = true;
+  if (b.paid === 0) b.deposit = Math.round((total * b.deposit_percent) / 100);
+  await save();
 }
+export async function demoStaffTasks() { const u = await me(); return (await st()).bookings.filter((b) => b.assigned.includes(u.id)); }
 export async function demoStaffStatus(bid: string, status: "basladi" | "tamamlandi") {
-  const b = (await st()).bookings.find((x) => x.id === bid)!;
-  if (status === "basladi" && b.status !== "onaylandi") throw new DemoError("İş önce onaylanmalı");
-  if (status === "tamamlandi" && b.status !== "basladi") throw new DemoError("İş başlamadan tamamlanamaz");
+  const u = await me(); const s = await st(); const b = find(s, bid);
+  if (!b.assigned.includes(u.id)) throw new DemoError("Bu işe atanmadınız.", 403);
+  if (status === "basladi" && b.status !== "onaylandi") throw new DemoError("İş önce onaylanmalı.");
+  if (status === "tamamlandi") {
+    if (b.status !== "basladi") throw new DemoError("İş başlamadan tamamlanamaz.");
+    if (!b.photos.some((p) => p.kind === "sonra")) throw new DemoError("İşi tamamlamak için en az bir 'Sonrası' fotoğrafı yükleyin. Müşteri bu fotoğrafları görüp onaylayacak.");
+  }
   await setStatus(bid, status);
 }
 export async function demoAddPhoto(bid: string, kind: "once" | "sonra", uri: string) {
-  const s = await st(); s.bookings.find((x) => x.id === bid)!.photos.push({ kind, uri: await persistUri(uri) }); await save();
+  const s = await st(); find(s, bid).photos.push({ kind, uri: await persistUri(uri) }); await save();
 }
 export async function demoLeave(start: string, end: string, reason: string | null) {
-  const s = await st(); s.leaves.unshift({ id: id(), start_date: start, end_date: end, reason, status: "beklemede" }); await save();
+  const u = await me(); const s = await st(); s.leaves.unshift({ id: id(), staff_id: u.id, start_date: start, end_date: end, reason, status: "beklemede" }); await save();
 }
 export async function demoSetRequestStatus(rid: string, status: string) {
   const s = await st(); const r = s.staffRequests.find((x) => x.id === rid); if (r) r.status = status; await save();
+}
+
+/** Önizleme ödemesi: gerçek para hareketi YOK. Gerçek sürümde ödeme sağlayıcısının güvenli sayfası açılır. */
+export async function demoPay(bid: string, kind: "kapora" | "kalan") {
+  const u = await me(); const s = await st(); const b = find(s, bid);
+  if (b.customer_id !== u.id) throw new DemoError("Bu randevu size ait değil.", 403);
+  if (kind === "kapora") {
+    if (b.payment_state !== "kapora_bekliyor") throw new DemoError("Kapora zaten ödendi.");
+    b.paid += b.deposit; b.payments.push({ kind: "kapora", amount: b.deposit, at: now() }); b.payment_state = "kapora_odendi"; event(b, "kapora_odendi");
+  } else {
+    if (!b.customer_approved_at) throw new DemoError("Önce işi ve fotoğrafları onaylayın.");
+    const rest = Math.max(0, b.total - b.paid);
+    b.paid += rest; b.payments.push({ kind: "kalan", amount: rest, at: now() }); event(b, "odeme_tamamlandi");
+    // Her iki taraf tamamladı + fotoğraf onaylandı → para hizmet verene geçer
+    b.payment_state = "aktarildi"; b.payments.push({ kind: "aktarim", amount: b.paid, at: now() }); event(b, "aktarildi");
+  }
+  await save();
+}
+/** Müşteri, personelin yüklediği fotoğrafları görüp işi onaylar */
+export async function demoCustomerApprove(bid: string) {
+  const u = await me(); const s = await st(); const b = find(s, bid);
+  if (b.customer_id !== u.id) throw new DemoError("Bu randevu size ait değil.", 403);
+  if (b.status !== "tamamlandi") throw new DemoError("İş henüz tamamlanmadı.");
+  b.customer_approved_at = now(); b.payment_state = b.paid >= b.total ? "aktarildi" : "kalan_bekliyor"; event(b, "musteri_onayi");
+  if (b.paid >= b.total) { b.payments.push({ kind: "aktarim", amount: b.paid, at: now() }); event(b, "aktarildi"); }
+  await save();
+}
+export async function demoPaymentSummary() {
+  const s = await st();
+  const live = s.bookings.filter((b) => b.status !== "iptal");
+  return {
+    escrow: live.filter((b) => b.payment_state !== "aktarildi").reduce((t, b) => t + b.paid, 0),
+    released: live.filter((b) => b.payment_state === "aktarildi").reduce((t, b) => t + b.paid, 0),
+    waitingDeposit: live.filter((b) => b.payment_state === "kapora_bekliyor").reduce((t, b) => t + b.deposit, 0),
+    waitingRest: live.filter((b) => b.payment_state !== "aktarildi").reduce((t, b) => t + (b.total - b.paid), 0),
+    refunds: s.bookings.filter((b) => b.payment_state === "iade").reduce((t, b) => t + b.paid, 0),
+  };
 }

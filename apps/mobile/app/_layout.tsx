@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppProvider } from "@/lib/store";
 import { ConfirmProvider } from "@/components/confirm";
+import { HeaderLogout } from "@/components/HeaderLogout";
 import { C } from "@/lib/theme";
 
 export default function Root() {
@@ -17,8 +18,11 @@ export default function Root() {
           <Stack.Screen name="personel-talebi" options={{ title: "Personel Talebi" }} />
           <Stack.Screen name="hizmetler" options={{ title: "Hizmetlerimiz" }} />
           <Stack.Screen name="giris" options={{ title: "Giriş / Üye Ol", presentation: "modal" }} />
-          <Stack.Screen name="personel/index" options={{ title: "Görevlerim" }} />
-          <Stack.Screen name="yonetim/index" options={{ title: "Yönetim" }} />
+          <Stack.Screen name="personel/index" options={{ title: "Görevlerim", headerBackVisible: false, gestureEnabled: false, headerLeft: () => null, headerRight: () => <HeaderLogout /> }} />
+          <Stack.Screen name="yonetim/index" options={{ title: "Yönetim Paneli", headerBackVisible: false, gestureEnabled: false, headerLeft: () => null, headerRight: () => <HeaderLogout /> }} />
+          <Stack.Screen name="odeme" options={{ title: "Ödeme" }} />
+          <Stack.Screen name="yonetim/odemeler" options={{ title: "Ödemeler" }} />
+          <Stack.Screen name="yonetim/personeller" options={{ title: "Personeller" }} />
           <Stack.Screen name="yonetim/fiyatlar" options={{ title: "Fiyatları Düzenle" }} />
           <Stack.Screen name="yonetim/fotograflar" options={{ title: "Fotoğraflar" }} />
           <Stack.Screen name="yonetim/bilgiler" options={{ title: "İletişim Bilgileri" }} />

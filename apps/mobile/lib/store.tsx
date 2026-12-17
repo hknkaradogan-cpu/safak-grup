@@ -1,32 +1,38 @@
-// Uygulama durumu: oturum, profil, güncel tarife ve hesaplama taslağı
+// Uygulama durumu: oturum, profil (adres dahil), güncel tarife ve hesaplama taslağı
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { QuoteInput } from "@safak/pricing";
 import { fetchConfig, type AppConfig } from "./api";
-import { demoSignIn, demoSignOut, demoUser, type Role } from "./demo";
+import * as demo from "./demo";
 import { DEMO, supabase } from "./supabase";
 
-export interface Profile { id: string; role: Role; full_name: string | null; phone: string | null }
+export type Role = demo.Role | "personel_aday";
+export interface Profile { id: string; role: Role; full_name: string | null; phone: string | null; city: string; district: string; address: string }
+export type LoginKind = "musteri" | "personel" | "yonetici";
+export interface RegisterForm { full_name: string; phone: string; password: string; email?: string; city?: string; district?: string; address?: string }
+
 interface Ctx {
-  /** Giriş yapmış kullanıcının kimliği (yoksa null) */
   userId: string | null;
-  email: string | null;
   profile: Profile | null;
   config: AppConfig | null;
   configError: string | null;
   reloadConfig: () => Promise<void>;
   draft: QuoteInput | null;
   setDraft: (d: QuoteInput | null) => void;
-  /** Önizleme sürümünde rol seçerek giriş */
-  demoLogin: (r: Role) => Promise<void>;
+  /** Şifreli giriş. Önizleme: telefon (müşteri/personel) veya kullanıcı adı (yönetici). Gerçek sürüm: e-posta. */
+  login: (kind: LoginKind, identifier: string, password: string) => Promise<void>;
+  /** Müşteri kaydı oturumu açar; personel kaydı yönetici onayına düşer (null döner) */
+  register: (kind: "musteri" | "personel", f: RegisterForm) => Promise<"girildi" | "onay_bekliyor">;
+  updateAddress: (f: { city: string; district: string; address: string; phone?: string }) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
 const AppCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useApp = () => useContext(AppCtx);
 
+export class AuthError extends Error { constructor(m: string, public issues?: Record<string, string>) { super(m); } }
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
-  const [email, setEmail] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
@@ -42,37 +48,73 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const applyDemo = (a: demo.PublicAccount | null) => {
+    setUserId(a?.id ?? null);
+    setProfile(a ? { ...a, phone: a.phone } : null);
+  };
+
+  const loadRealProfile = useCallback(async (uid: string | null) => {
+    setUserId(uid);
+    if (!uid) return setProfile(null);
+    const { data } = await supabase.from("profiles").select("id, role, full_name, phone, city, district, address").eq("id", uid).single();
+    setProfile(data ? { ...(data as Profile), city: data.city ?? "", district: data.district ?? "", address: data.address ?? "" } : null);
+  }, []);
+
   useEffect(() => {
     reloadConfig();
-    if (DEMO) {
-      demoUser().then((u) => {
-        if (!u) return;
-        setUserId(`demo-${u.role}`); setProfile({ id: `demo-${u.role}`, role: u.role, full_name: u.full_name, phone: u.phone });
-      });
-      return;
-    }
-    const apply = (uid: string | null, mail: string | null) => { setUserId(uid); setEmail(mail); };
-    supabase.auth.getSession().then(({ data }) => apply(data.session?.user.id ?? null, data.session?.user.email ?? null));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => apply(s?.user.id ?? null, s?.user.email ?? null));
-    // Yönetici fiyat değiştirince uygulama yeni tarifeyi otomatik alır
+    if (DEMO) { demo.demoCurrent().then(applyDemo); return; }
+    supabase.auth.getSession().then(({ data }) => loadRealProfile(data.session?.user.id ?? null));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => { loadRealProfile(s?.user.id ?? null); });
     const ch = supabase.channel("prices").on("postgres_changes", { event: "*", schema: "public", table: "price_items" }, reloadConfig).subscribe();
     return () => { data.subscription.unsubscribe(); supabase.removeChannel(ch); };
-  }, [reloadConfig]);
+  }, [reloadConfig, loadRealProfile]);
 
-  useEffect(() => {
-    if (DEMO) return;
-    if (!userId) { setProfile(null); return; }
-    supabase.from("profiles").select("id, role, full_name, phone").eq("id", userId).single().then(({ data }) => setProfile(data as Profile));
-  }, [userId]);
+  const login = useCallback(async (kind: LoginKind, identifier: string, password: string) => {
+    if (DEMO) {
+      try { applyDemo(await demo.demoLogin(kind, identifier, password)); } catch (e) { throw new AuthError((e as Error).message); }
+      return;
+    }
+    const { data, error } = await supabase.auth.signInWithPassword({ email: identifier.trim(), password });
+    if (error || !data.user) throw new AuthError("E-posta veya şifre hatalı.");
+    const { data: p } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
+    const role = p?.role as Role | undefined;
+    const ok = kind === "yonetici" ? role === "yonetici" : kind === "personel" ? role === "personel" || role === "ekip_sefi" || role === "personel_aday" : role === "musteri";
+    if (!ok) { await supabase.auth.signOut(); throw new AuthError(kind === "yonetici" ? "Bu hesap yönetici değil." : kind === "personel" ? "Bu hesap personel hesabı değil." : "Bu bir personel/yönetici hesabı. Lütfen ilgili sekmeden giriş yapın."); }
+    if (role === "personel_aday") { await supabase.auth.signOut(); throw new AuthError("Personel kaydınız yönetici onayı bekliyor."); }
+    await loadRealProfile(data.user.id);
+  }, [loadRealProfile]);
 
-  const demoLogin = useCallback(async (r: Role) => {
-    const u = await demoSignIn(r);
-    setUserId(`demo-${r}`); setProfile({ id: `demo-${r}`, role: r, full_name: u.full_name, phone: u.phone });
-  }, []);
+  const register = useCallback(async (kind: "musteri" | "personel", f: RegisterForm): Promise<"girildi" | "onay_bekliyor"> => {
+    if (DEMO) {
+      try {
+        const a = await demo.demoRegister(kind, f);
+        if (a) { applyDemo(a); return "girildi"; }
+        return "onay_bekliyor";
+      } catch (e) { throw new AuthError((e as Error).message, (e as demo.DemoError).issues); }
+    }
+    if (!f.email) throw new AuthError("E-posta girin.", { email: "E-posta girin." });
+    const { data, error } = await supabase.auth.signUp({
+      email: f.email.trim(), password: f.password,
+      options: { data: { full_name: f.full_name, phone: f.phone, city: f.city, district: f.district, address: f.address, kvkk_consent: "true", staff_application: kind === "personel" ? "true" : "false" } },
+    });
+    if (error) throw new AuthError(error.message);
+    if (kind === "personel") { await supabase.auth.signOut(); return "onay_bekliyor"; }
+    if (!data.session) throw new AuthError("Kaydınız alındı. E-postanızdaki bağlantıyla hesabınızı doğrulayıp giriş yapın.");
+    await loadRealProfile(data.user!.id);
+    return "girildi";
+  }, [loadRealProfile]);
+
+  const updateAddress = useCallback(async (f: { city: string; district: string; address: string; phone?: string }) => {
+    if (DEMO) { applyDemo(await demo.demoUpdateAddress(f)); return; }
+    if (!userId) return;
+    await supabase.from("profiles").update({ city: f.city, district: f.district, address: f.address, ...(f.phone ? { phone: f.phone } : {}) }).eq("id", userId);
+    await loadRealProfile(userId);
+  }, [userId, loadRealProfile]);
+
   const signOut = useCallback(async () => {
-    if (DEMO) { await demoSignOut(); setUserId(null); setProfile(null); return; }
+    if (DEMO) { await demo.demoLogout(); applyDemo(null); return; }
     await supabase.auth.signOut();
   }, []);
 
-  return <AppCtx.Provider value={{ userId, email, profile, config, configError, reloadConfig, draft, setDraft, demoLogin, signOut }}>{children}</AppCtx.Provider>;
+  return <AppCtx.Provider value={{ userId, profile, config, configError, reloadConfig, draft, setDraft, login, register, updateAddress, signOut }}>{children}</AppCtx.Provider>;
 }

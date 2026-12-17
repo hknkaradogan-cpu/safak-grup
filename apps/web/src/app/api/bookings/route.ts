@@ -65,5 +65,5 @@ export async function POST(req: Request) {
     const code = Object.keys(ERRORS).find((k) => e.message.includes(k));
     return fail(code ? ERRORS[code] : "Rezervasyon oluşturulamadı.", code ? 409 : 500);
   }
-  return json({ booking: { id: data.id, code: data.code, total: data.total, published }, paymentsEnabled: Boolean(process.env.PAYMENT_PROVIDER) }, 201);
+  return json({ booking: { id: data.id, code: data.code, total: data.total, deposit: Number(data.deposit_amount ?? 0), published }, paymentsEnabled: Boolean(process.env.PAYMENT_PROVIDER) }, 201);
 }

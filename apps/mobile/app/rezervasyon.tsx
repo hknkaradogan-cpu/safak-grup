@@ -31,7 +31,13 @@ export default function Booking() {
   const list = useMemo(days, []);
   const quote = useMemo(() => (draft && config ? calculateQuote(draft, config.prices, config.published) : null), [draft, config]);
 
-  useEffect(() => { if (profile?.phone && !f.phone) setF((x) => ({ ...x, phone: profile.phone ?? "" })); }, [profile]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [editAddr, setEditAddr] = useState(false);
+  // Üyelikte girilen adres ve telefon otomatik gelir
+  useEffect(() => {
+    if (!profile) return;
+    setF((x) => ({ ...x, phone: x.phone || profile.phone || "", city: x.city || profile.city, district: x.district || profile.district, address: x.address || profile.address }));
+  }, [profile]);
+  const hasSaved = Boolean(profile?.address && profile.city && profile.district);
   useEffect(() => {
     if (!day) return;
     setSlots(null); setSlotId(undefined);
@@ -46,7 +52,12 @@ export default function Booking() {
     </View>
   );
   if (!draft || !quote) return <View style={{ padding: 16 }}><Muted>Önce fiyat hesaplayın.</Muted><Btn title="Fiyat Hesapla" onPress={() => router.replace("/fiyat")} style={{ marginTop: 12 }} /></View>;
-  if (!userId) return <View style={{ padding: 16, gap: 12 }}><Notice kind="info">Randevu oluşturmak ve işinizi takip etmek için giriş yapın.</Notice><Btn icon="log-in" title="Giriş yap / Üye ol" onPress={() => router.push("/giris")} /></View>;
+  if (!userId) return (
+    <View style={{ padding: 16, gap: 12 }}>
+      <Notice kind="info">Randevu için üye olun: adres ve telefonunuzu bir kez girersiniz, sonraki randevularda otomatik gelir.</Notice>
+      <Btn kind="gold" icon="person-add" title="Üye ol / Giriş yap" onPress={() => router.push({ pathname: "/giris", params: { tur: "musteri", sonra: "/rezervasyon" } })} />
+    </View>
+  );
 
   async function submit() {
     const local: Record<string, string> = {};
@@ -60,8 +71,9 @@ export default function Booking() {
     if (Object.keys(local).length) return;
     setBusy(true);
     try {
-      const r = await api<{ booking: { code: string } }>("/api/bookings", { method: "POST", body: JSON.stringify({ quote: draft, day, slotId, ...f, kvkkConsent: kvkk }) });
+      const r = await api<{ booking: { id: string; code: string; deposit?: number } }>("/api/bookings", { method: "POST", body: JSON.stringify({ quote: draft, day, slotId, ...f, kvkkConsent: kvkk }) });
       setDraft(null);
+      if (r.booking.deposit && r.booking.deposit > 0) { router.replace({ pathname: "/odeme", params: { id: r.booking.id, tur: "kapora" } }); return; }
       setDone(r.booking.code);
     } catch (e) {
       const a = e as ApiError;
@@ -74,6 +86,7 @@ export default function Booking() {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <Card>
         <Muted>{quote.quoteOnly ? "Keşif randevusu" : config!.published ? "Toplam fiyat" : "Tahmini tutar"}</Muted>
+        {!quote.quoteOnly && config?.depositPercent ? <Text style={{ color: C.muted, marginTop: 4 }}>Randevuyu kesinleştirmek için %{config.depositPercent} kapora: <Text style={{ fontWeight: "900", color: C.navy800 }}>{formatTL(Math.round((quote.total * config.depositPercent) / 100))}</Text></Text> : null}
         {!quote.quoteOnly && <CountUp value={quote.total} duration={500} style={{ fontSize: 30, fontWeight: "900", color: C.navy800 }} />}
       </Card>
       <Card>
@@ -100,16 +113,28 @@ export default function Booking() {
       </Card>
       <Card>
         <H icon="location">Adres ve iletişim</H>
-        <Field label="Şehir" value={f.city} onChangeText={(v) => setF({ ...f, city: v })} error={issues.city} />
-        <Field label="İlçe" value={f.district} onChangeText={(v) => setF({ ...f, district: v })} error={issues.district} />
-        <Field label="Açık adres" multiline value={f.address} onChangeText={(v) => setF({ ...f, address: v })} error={issues.address} />
-        <Field label="Cep telefonu" keyboardType="phone-pad" placeholder="05xx xxx xx xx" value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} error={issues.phone} />
+        {hasSaved && !editAddr ? (
+          <View style={{ backgroundColor: "#f4f7fd", borderRadius: 14, padding: 14, gap: 4, marginBottom: 12 }}>
+            <Text style={{ fontWeight: "800", color: C.navy800 }}>Kayıtlı adresiniz</Text>
+            <Text style={{ color: C.ink }}>{f.address}</Text>
+            <Text style={{ color: C.ink }}>{f.district} / {f.city}</Text>
+            <Text style={{ color: C.muted }}>☎ {f.phone}</Text>
+            <Btn kind="outline" icon="create-outline" title="Bu randevu için değiştir" onPress={() => setEditAddr(true)} style={{ marginTop: 8, minHeight: 42, paddingVertical: 8 }} />
+          </View>
+        ) : (
+          <>
+            <Field label="Şehir" value={f.city} onChangeText={(v) => setF({ ...f, city: v })} error={issues.city} />
+            <Field label="İlçe" value={f.district} onChangeText={(v) => setF({ ...f, district: v })} error={issues.district} />
+            <Field label="Açık adres" multiline value={f.address} onChangeText={(v) => setF({ ...f, address: v })} error={issues.address} />
+            <Field label="Cep telefonu" keyboardType="phone-pad" placeholder="05xx xxx xx xx" value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} error={issues.phone} />
+          </>
+        )}
         <Field label="Özel açıklama" multiline value={f.note} onChangeText={(v) => setF({ ...f, note: v })} placeholder="Evcil hayvan, anahtar, park yeri..." />
         <Check checked={kvkk} onToggle={() => setKvkk(!kvkk)}>KVKK Aydınlatma Metni&apos;ni okudum; adres ve iletişim bilgilerimin hizmet için işlenmesini kabul ediyorum.</Check>
         {issues.kvkk && <Text style={{ color: C.err }}>{issues.kvkk}</Text>}
       </Card>
       {error ? <Notice kind="err">{error}</Notice> : null}
-      <Btn kind="gold" icon="checkmark-done" title="Randevuyu oluştur" onPress={submit} loading={busy} />
+      <Btn kind="gold" icon="checkmark-done" title={config?.depositPercent && !quote.quoteOnly ? "Devam: kapora ödemesi" : "Randevuyu oluştur"} onPress={submit} loading={busy} />
     </ScrollView>
   );
 }

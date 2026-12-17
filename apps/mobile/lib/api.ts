@@ -42,6 +42,7 @@ export interface AppConfig {
   images: SiteImage[];
   demo?: boolean;
   paymentsEnabled: boolean;
+  depositPercent?: number;
   error?: string;
 }
 export interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string }

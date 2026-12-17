@@ -175,7 +175,8 @@ export default function Fiyat() {
 
       {step === 3 && (
         <FadeIn>
-        <Card>
+        <Card style={{ overflow: "hidden" }}>
+          <Confetti run={!quote.quoteOnly} />
           {quote.quoteOnly ? (
             <><H>Keşif sonrası teklif</H><Muted>Bu alanlarda fiyat yerinde keşif sonrası belirlenir. Keşif randevusu oluşturun.</Muted></>
           ) : (
@@ -197,7 +198,6 @@ export default function Fiyat() {
               {cat === "ev" && <Image source={imageFor(config, "hero")!} style={{ width: "100%", height: 150, borderRadius: 14, marginTop: 6 }} resizeMode="cover" />}
             </>
           )}
-          <Confetti run={!quote.quoteOnly} />
         </Card>
         </FadeIn>
       )}

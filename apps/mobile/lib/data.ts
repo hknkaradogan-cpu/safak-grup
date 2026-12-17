@@ -1,6 +1,7 @@
 // Ekranların kullandığı tek veri katmanı.
-// Gerçek sürüm: Supabase (yetkiler veritabanında). Önizleme sürümü: lib/demo.ts (cihaz içi).
+// Gerçek sürüm: Supabase + web API (yetkiler veritabanında). Önizleme sürümü: lib/demo.ts (cihaz içi).
 import type { PriceLine } from "@safak/pricing";
+import { api } from "./api";
 import * as demo from "./demo";
 import { DEMO, supabase } from "./supabase";
 
@@ -9,6 +10,8 @@ export interface BookingView {
   address: string; district: string; city: string; phone: string; note: string | null; price_lines: PriceLine[];
   events: { status: string; created_at: string }[]; photos: { kind: string; uri: string }[]; assigned: string[];
   details?: string;
+  deposit: number; deposit_percent: number; paid: number; payment_state: string; customer_approved_at: string | null;
+  payments: { kind: string; amount: number; at: string }[];
 }
 
 function detailsOf(input: unknown): string | undefined {
@@ -16,7 +19,7 @@ function detailsOf(input: unknown): string | undefined {
   return typeof d?.roomType === "string" ? `${d.roomType} · ${d.squareMeters ?? "?"} m²` : undefined;
 }
 
-const SEL = "id, code, category, total, price_published, day, status, address, district, city, phone, note, price_lines, input, time_slots(label), booking_events(status, created_at), booking_photos(kind, storage_path), booking_assignments(staff_id)";
+const SEL = "id, code, category, total, price_published, day, status, address, district, city, phone, note, price_lines, input, deposit_amount, deposit_percent, paid_amount, payment_state, customer_approved_at, time_slots(label), booking_events(status, note, created_at), booking_photos(kind, storage_path), booking_assignments(staff_id), payments(kind, amount, created_at)";
 
 async function mapReal(rows: Record<string, any>[], withPhotos: boolean): Promise<BookingView[]> { // eslint-disable-line @typescript-eslint/no-explicit-any
   return Promise.all(rows.map(async (r) => {
@@ -30,8 +33,10 @@ async function mapReal(rows: Record<string, any>[], withPhotos: boolean): Promis
     return {
       id: r.id, code: r.code, category: r.category, total: Number(r.total), price_published: r.price_published, day: r.day, status: r.status,
       slot_label: r.time_slots?.label ?? "", address: r.address, district: r.district, city: r.city, phone: r.phone, note: r.note,
-      price_lines: r.price_lines ?? [], events: r.booking_events ?? [], photos, assigned: (r.booking_assignments ?? []).map((a: { staff_id: string }) => a.staff_id),
+      price_lines: r.price_lines ?? [], events: (r.booking_events ?? []).map((e: { status: string; note: string | null; created_at: string }) => ({ status: e.note ?? e.status, created_at: e.created_at })), photos, assigned: (r.booking_assignments ?? []).map((a: { staff_id: string }) => a.staff_id),
       details: detailsOf(r.input),
+      deposit: Number(r.deposit_amount ?? 0), deposit_percent: Number(r.deposit_percent ?? 0), paid: Number(r.paid_amount ?? 0), payment_state: r.payment_state ?? "kapora_bekliyor",
+      customer_approved_at: r.customer_approved_at ?? null, payments: (r.payments ?? []).map((p: { kind: string; amount: number; created_at: string }) => ({ kind: p.kind, amount: Number(p.amount), at: p.created_at })),
     };
   }));
 }
@@ -40,7 +45,7 @@ const fromDemo = (b: demo.DemoBooking): BookingView => ({ ...b, details: details
 
 // ------------------------------------------------------------------ müşteri
 export async function myBookings(userId: string): Promise<BookingView[]> {
-  if (DEMO) return (await demo.demoBookings()).map(fromDemo);
+  if (DEMO) return (await demo.demoMyBookings()).map(fromDemo);
   const { data, error } = await supabase.from("bookings").select(SEL).eq("customer_id", userId).order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return mapReal(data ?? [], true);
@@ -50,10 +55,27 @@ export async function cancelBooking(id: string) {
   const { error } = await supabase.rpc("customer_cancel_booking", { p_booking: id });
   if (error) throw new Error(error.message);
 }
+export async function getBooking(id: string, userId: string): Promise<BookingView | undefined> {
+  return (await myBookings(userId)).find((b) => b.id === id);
+}
+/**
+ * Ödeme. Önizlemede simüledir (para hareketi yok).
+ * Gerçek sürümde web API ödeme sağlayıcısının güvenli ödeme sayfasının adresini döndürür; kart bilgisi uygulamaya hiç girmez.
+ */
+export async function payBooking(id: string, kind: "kapora" | "kalan"): Promise<{ redirectUrl?: string }> {
+  if (DEMO) { await demo.demoPay(id, kind); return {}; }
+  return api<{ redirectUrl?: string }>("/api/payments", { method: "POST", body: JSON.stringify({ bookingId: id, kind }) });
+}
+/** Müşteri işin fotoğraflarını görüp onaylar; ödeme bu onaydan sonra hizmet verene geçer */
+export async function approveCompletion(id: string) {
+  if (DEMO) return demo.demoCustomerApprove(id);
+  const { error } = await supabase.rpc("customer_approve_completion", { p_booking: id });
+  if (error) throw new Error(error.message);
+}
 
 // ------------------------------------------------------------------ personel
 export async function staffTasks(userId: string): Promise<BookingView[]> {
-  if (DEMO) return (await demo.demoBookings()).filter((b) => b.assigned.includes(demo.DEMO_STAFF.id)).map(fromDemo).sort((a, b) => a.day.localeCompare(b.day));
+  if (DEMO) return (await demo.demoStaffTasks()).map(fromDemo).sort((a, b) => a.day.localeCompare(b.day));
   const { data, error } = await supabase.from("booking_assignments").select(`bookings(${SEL})`).eq("staff_id", userId);
   if (error) throw new Error(error.message);
   const rows = (data ?? []).map((x: { bookings: unknown }) => x.bookings).filter(Boolean) as Record<string, unknown>[];
@@ -79,7 +101,7 @@ export async function requestLeave(start: string, end: string, reason: string | 
   if (error) throw new Error(error.message);
 }
 export async function myLeaves(userId: string) {
-  if (DEMO) return demo.demoLeaves();
+  if (DEMO) return demo.demoMyLeaves();
   const { data } = await supabase.from("leave_requests").select("id, start_date, end_date, reason, status").eq("staff_id", userId).order("created_at", { ascending: false });
   return data ?? [];
 }
@@ -93,8 +115,9 @@ export async function adminBookings(status: string): Promise<BookingView[]> {
   if (error) throw new Error(error.message);
   return mapReal(data ?? [], false);
 }
-export async function approveBooking(id: string) {
-  if (DEMO) return demo.demoApprove(id);
+export async function approveBooking(id: string, staffId?: string) {
+  if (DEMO) return demo.demoApprove(id, staffId);
+  if (staffId) await assignStaff(id, staffId);
   const { error } = await supabase.from("bookings").update({ status: "onaylandi" }).eq("id", id);
   if (error) throw new Error(error.message);
 }
@@ -108,15 +131,22 @@ export async function setFinalTotal(id: string, total: number) {
   const { error } = await supabase.from("bookings").update({ total, price_published: true }).eq("id", id);
   if (error) throw new Error(error.message);
 }
-export async function listStaff(): Promise<{ id: string; full_name: string | null }[]> {
-  if (DEMO) return [demo.DEMO_STAFF];
-  const { data } = await supabase.from("profiles").select("id, full_name").in("role", ["personel", "ekip_sefi"]).order("full_name");
-  return data ?? [];
+export interface StaffAccount { id: string; full_name: string | null; phone: string; approved: boolean; created_at?: string }
+export async function listStaff(includePending = false): Promise<StaffAccount[]> {
+  if (DEMO) return (await demo.demoStaffAccounts()).filter((s) => includePending || s.approved);
+  const roles = includePending ? ["personel", "ekip_sefi", "personel_aday"] : ["personel", "ekip_sefi"];
+  const { data } = await supabase.from("profiles").select("id, full_name, phone, role, created_at").in("role", roles).order("full_name");
+  return (data ?? []).map((p: { id: string; full_name: string | null; phone: string | null; role: string; created_at: string }) => ({ id: p.id, full_name: p.full_name, phone: p.phone ?? "", approved: p.role !== "personel_aday", created_at: p.created_at }));
+}
+export async function setStaffApproved(id: string, approved: boolean) {
+  if (DEMO) return demo.demoSetStaffApproved(id, approved);
+  const { error } = await supabase.from("profiles").update({ role: approved ? "personel" : "personel_aday" }).eq("id", id);
+  if (error) throw new Error(error.message);
 }
 export async function assignStaff(id: string, staffId: string) {
-  if (DEMO) return; // önizlemede onaylanan iş örnek personele otomatik atanır
+  if (DEMO) return demo.demoAssign(id, staffId);
   const { error } = await supabase.from("booking_assignments").insert({ booking_id: id, staff_id: staffId });
-  if (error) throw new Error(error.message);
+  if (error && !error.message.includes("duplicate")) throw new Error(error.message);
 }
 export async function adminStaffRequests() {
   if (DEMO) return demo.demoStaffRequests();
@@ -126,4 +156,31 @@ export async function adminStaffRequests() {
 export async function setStaffRequestStatus(id: string, status: string) {
   if (DEMO) return demo.demoSetRequestStatus(id, status);
   await supabase.from("staff_requests").update({ status }).eq("id", id);
+}
+export async function allLeaves(): Promise<{ id: string; name: string; start_date: string; end_date: string; reason: string | null; status: string }[]> {
+  if (DEMO) return demo.demoAllLeaves();
+  const { data } = await supabase.from("leave_requests").select("id, start_date, end_date, reason, status, profiles(full_name)").order("created_at", { ascending: false });
+  return (data ?? []).map((l: Record<string, any>) => ({ id: String(l.id), name: l.profiles?.full_name ?? "", start_date: l.start_date, end_date: l.end_date, reason: l.reason, status: l.status })); // eslint-disable-line @typescript-eslint/no-explicit-any
+}
+export async function setLeave(id: string, status: string) {
+  if (DEMO) return demo.demoSetLeave(id, status);
+  await supabase.from("leave_requests").update({ status }).eq("id", id);
+}
+export async function paymentSummary() {
+  if (DEMO) return demo.demoPaymentSummary();
+  const { data, error } = await supabase.rpc("admin_payment_summary");
+  if (error) throw new Error(error.message);
+  return data as Awaited<ReturnType<typeof demo.demoPaymentSummary>>;
+}
+export async function getDepositPercent(): Promise<number> {
+  if (DEMO) return demo.demoGetDeposit();
+  const { data } = await supabase.from("settings").select("value").eq("key", "deposit_percent").maybeSingle();
+  return Number(data?.value ?? 50);
+}
+export async function setDepositPercent(p: number) {
+  if (DEMO) return demo.demoSetDeposit(p);
+  const v = Math.max(0, Math.min(100, Math.round(p)));
+  const { error } = await supabase.from("settings").upsert({ key: "deposit_percent", value: v, is_public: true });
+  if (error) throw new Error(error.message);
+  return v;
 }

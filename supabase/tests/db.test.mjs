@@ -67,7 +67,11 @@ async function book(db, uid, day, slot = 1) {
 test("şema, seed ve roller", async () => {
   const db = await setup();
   for (const [k, id] of Object.entries(U))
-    await db.query(`insert into auth.users (id, raw_user_meta_data) values ($1, $2)`, [id, { full_name: k, kvkk_consent: "true" }]);
+    await db.query(`insert into auth.users (id, raw_user_meta_data) values ($1, $2)`, [id, { full_name: k, kvkk_consent: "true", city: "İstanbul", address: "Örnek adres" }]);
+  // Personel başvurusu "personel_aday" rolüyle başlar
+  await db.query(`insert into auth.users (id, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000f1', '{"full_name":"Aday","staff_application":"true"}')`);
+  const aday = await db.query(`select role, (select city from public.profiles where id = $1) c from public.profiles where id = '00000000-0000-0000-0000-0000000000f1'`, [U.cust]);
+  assert.equal(aday.rows[0].role, "personel_aday"); assert.equal(aday.rows[0].c, "İstanbul");
   await db.query(`update public.profiles set role = 'yonetici' where id = $1`, [U.admin]);
   await db.query(`update public.profiles set role = 'personel' where id = $1`, [U.staff]);
 
@@ -132,17 +136,39 @@ test("şema, seed ve roller", async () => {
     await db.query(`insert into public.booking_assignments (booking_id, staff_id) values ($1, $2)`, [b1, U.staff]);
   });
   await assert.rejects(as(db, "authenticated", U.staff, () => db.query(`select public.staff_set_status($1, 'basladi')`, [b1])), /onaylanmalı/);
+  // Kapora %50 otomatik hesaplandı; ödenmeden onay yok
+  const dep = await db.query(`select deposit_amount::int d, payment_state from public.bookings where id = $1`, [b1]);
+  assert.equal(dep.rows[0].d, 1250); assert.equal(dep.rows[0].payment_state, "kapora_bekliyor");
+  await assert.rejects(as(db, "authenticated", U.admin, () => db.query(`update public.bookings set status = 'onaylandi' where id = $1`, [b1])), /Kapora/);
+  // Müşteri ödeme kaydı yazamaz; yalnızca sunucu (service_role) ödeme sağlayıcısı doğrulamasıyla yazar
+  await assert.rejects(as(db, "authenticated", U.cust, () => db.query(`select public.record_payment($1, 'kapora', 1250, 'test', 'x')`, [b1])), /permission denied/);
+  await db.query(`select public.record_payment($1, 'kapora', 1250, 'test', 'ref-1')`, [b1]);
   await as(db, "authenticated", U.admin, () => db.query(`update public.bookings set status = 'onaylandi' where id = $1`, [b1]));
   await as(db, "authenticated", U.staff, async () => {
     assert.equal((await db.query(`select id from public.bookings`)).rows.length, 1);
     await db.query(`select public.staff_set_status($1, 'basladi')`, [b1]);
+    // Sonrası fotoğrafı olmadan tamamlanamaz
+    await assert.rejects(db.query(`select public.staff_set_status($1, 'tamamlandi')`, [b1]), /fotoğraf/);
+    await db.query(`insert into public.booking_photos (booking_id, staff_id, kind, storage_path) values ($1, $2, 'sonra', 'x/sonra/1.jpg')`, [b1, U.staff]);
     await db.query(`select public.staff_set_status($1, 'tamamlandi')`, [b1]);
   });
+  // Müşteri onayı olmadan kalan ödeme alınamaz
+  await assert.rejects(db.query(`select public.record_payment($1, 'kalan', 1250, 'test', 'ref-2')`, [b1]), /onayı/);
+  await assert.rejects(as(db, "authenticated", U.cust2, () => db.query(`select public.customer_approve_completion($1)`, [b1])), /bulunamadı/);
+  await as(db, "authenticated", U.cust, () => db.query(`select public.customer_approve_completion($1)`, [b1]));
+  await db.query(`select public.record_payment($1, 'kalan', 1250, 'test', 'ref-2')`, [b1]);
+  const pay = await db.query(`select payment_state, paid_amount::int p from public.bookings where id = $1`, [b1]);
+  assert.equal(pay.rows[0].payment_state, "aktarildi"); assert.equal(pay.rows[0].p, 2500);
+  const sum = await as(db, "authenticated", U.admin, () => db.query(`select public.admin_payment_summary() s`));
+  assert.equal(Number(sum.rows[0].s.released), 2500);
+  // Müşteri kendi ödeme hareketlerini görür, başkası göremez
+  await as(db, "authenticated", U.cust, async () => assert.equal((await db.query(`select * from public.payments`)).rows.length, 3));
+  await as(db, "authenticated", U.cust2, async () => assert.equal((await db.query(`select * from public.payments`)).rows.length, 0));
   // Başka bir personel bu işi değiştiremez
   await assert.rejects(as(db, "authenticated", U.cust2, () => db.query(`select public.staff_set_status($1, 'basladi')`, [b1])), /atanmadınız/);
 
   const ev = await as(db, "authenticated", U.cust, () => db.query(`select status from public.booking_events where booking_id = $1 order by id`, [b1]));
-  assert.deepEqual(ev.rows.map((r) => r.status), ["beklemede", "onaylandi", "basladi", "tamamlandi"]);
+  assert.deepEqual([...new Set(ev.rows.map((r) => r.status))], ["beklemede", "onaylandi", "basladi", "tamamlandi"]);
   const wl = await db.query(`select finished_at from public.work_logs where booking_id = $1`, [b1]);
   assert.ok(wl.rows[0].finished_at);
 

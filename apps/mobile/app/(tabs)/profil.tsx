@@ -1,37 +1,62 @@
+import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Linking, ScrollView, Text, View } from "react-native";
+import { useConfirm } from "@/components/confirm";
 import { FadeIn } from "@/components/fx";
-import { Badge, Btn, Card, DemoBanner, H, Muted } from "@/components/ui";
+import { Badge, Btn, Card, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
 import { resetDemo } from "@/lib/demo";
 import { useApp } from "@/lib/store";
-import { useConfirm } from "@/components/confirm";
-import { API_URL, DEMO } from "@/lib/supabase";
+import { DEMO } from "@/lib/supabase";
 import { C } from "@/lib/theme";
 
-const ROLE: Record<string, string> = { musteri: "Müşteri", personel: "Personel", ekip_sefi: "Ekip şefi", yonetici: "Yönetici" };
-
 export default function Profile() {
-  const { userId, email, profile, config, signOut, reloadConfig } = useApp();
+  const { userId, profile, config, signOut, reloadConfig, updateAddress } = useApp();
   const ask = useConfirm();
+  const [edit, setEdit] = useState(false);
+  const [a, setA] = useState({ city: "", district: "", address: "", phone: "" });
+  const [msg, setMsg] = useState("");
+  useEffect(() => { if (profile) setA({ city: profile.city, district: profile.district, address: profile.address, phone: profile.phone ?? "" }); }, [profile]);
   const tel = (p: string) => Linking.openURL(`tel:${p.replace(/[^\d+]/g, "")}`);
+
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       {DEMO && <DemoBanner />}
       <FadeIn>
-        {userId ? (
+        {userId && profile ? (
           <Card>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.navy800, alignItems: "center", justifyContent: "center" }}><Ionicons name="person" size={26} color={C.gold} /></View>
-              <View style={{ flex: 1, gap: 4 }}><Text style={{ fontSize: 18, fontWeight: "900", color: C.navy800 }}>{profile?.full_name ?? email}</Text><Badge text={ROLE[profile?.role ?? "musteri"]} kind="gold" /></View>
+              <View style={{ flex: 1, gap: 4 }}><Text style={{ fontSize: 18, fontWeight: "900", color: C.navy800 }}>{profile.full_name}</Text><Badge text="Müşteri" kind="gold" /></View>
             </View>
-            {profile?.role === "yonetici" && <Btn kind="gold" icon="settings" title="Yönetim" onPress={() => router.push("/yonetim")} style={{ marginTop: 14 }} />}
-            {profile && profile.role !== "musteri" && <Btn icon="briefcase" title="Görevlerim (personel)" onPress={() => router.push("/personel")} style={{ marginTop: 10 }} />}
-            {!DEMO && (profile?.role === "yonetici" || profile?.role === "ekip_sefi") && <Btn kind="outline" icon="desktop-outline" title="Tam yönetim paneli (web)" onPress={() => Linking.openURL(`${API_URL}/yonetim`)} style={{ marginTop: 10 }} />}
-            <Btn kind="outline" icon="log-out-outline" title={DEMO ? "Çıkış yap / başka rolle dene" : "Çıkış yap"} onPress={signOut} style={{ marginTop: 10 }} />
+            <H icon="location">Kayıtlı adresim</H>
+            {edit ? (
+              <>
+                <Field label="Cep telefonu" keyboardType="phone-pad" value={a.phone} onChangeText={(v) => setA({ ...a, phone: v })} />
+                <Field label="Şehir" value={a.city} onChangeText={(v) => setA({ ...a, city: v })} />
+                <Field label="İlçe" value={a.district} onChangeText={(v) => setA({ ...a, district: v })} />
+                <Field label="Açık adres" multiline value={a.address} onChangeText={(v) => setA({ ...a, address: v })} />
+                <Btn kind="gold" icon="save" title="Kaydet" onPress={async () => { await updateAddress(a); setEdit(false); setMsg("Adresiniz güncellendi."); }} />
+              </>
+            ) : (
+              <>
+                {profile.address ? <Text style={{ color: C.ink, lineHeight: 21 }}>{profile.address}{"\n"}{profile.district} / {profile.city}{"\n"}☎ {profile.phone}</Text> : <Muted>Adres eklenmemiş.</Muted>}
+                <Btn kind="outline" icon="create-outline" title="Adresi düzenle" onPress={() => setEdit(true)} style={{ marginTop: 10 }} />
+              </>
+            )}
+            {msg ? <Notice kind="ok">{msg}</Notice> : null}
+            <Btn kind="outline" icon="log-out-outline" title="Çıkış yap" onPress={signOut} style={{ marginTop: 10 }} />
           </Card>
         ) : (
-          <Card><H icon="hand-right">Hoş geldiniz</H><Muted>Randevu oluşturmak ve işlerinizi takip etmek için giriş yapın.</Muted><Btn icon="log-in" title={DEMO ? "Giriş yap (rol seç)" : "Giriş yap / Üye ol"} onPress={() => router.push("/giris")} style={{ marginTop: 12 }} /></Card>
+          <Card>
+            <H icon="hand-right">Hoş geldiniz</H>
+            <Muted>Üye olmadan fiyat hesaplayabilirsiniz. Randevu için üye olun; adresiniz bir kez kaydedilir.</Muted>
+            <Btn kind="gold" icon="person-add" title="Müşteri girişi / Üye ol" onPress={() => router.push({ pathname: "/giris", params: { tur: "musteri" } })} style={{ marginTop: 12 }} />
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
+              <Btn kind="outline" icon="briefcase" title="Personel" onPress={() => router.push({ pathname: "/giris", params: { tur: "personel" } })} style={{ flex: 1 }} />
+              <Btn kind="outline" icon="shield-checkmark" title="Yönetici" onPress={() => router.push({ pathname: "/giris", params: { tur: "yonetici" } })} style={{ flex: 1 }} />
+            </View>
+          </Card>
         )}
       </FadeIn>
       <FadeIn delay={120}>
@@ -45,7 +70,7 @@ export default function Profile() {
         </Card>
       </FadeIn>
       {DEMO && <Btn kind="danger" icon="refresh" title="Önizleme verilerini sıfırla" onPress={async () => { if (await ask("Sıfırla", "Bu cihazdaki önizleme verileri silinsin mi?", { ok: "Sıfırla", destructive: true })) { await resetDemo(); await signOut(); reloadConfig(); } }} />}
-      <Text style={{ marginTop: 12, color: C.muted, fontSize: 12, textAlign: "center" }}>Sürüm 1.0.0{DEMO ? " · önizleme" : ""}</Text>
+      <Text style={{ marginTop: 12, color: C.muted, fontSize: 12, textAlign: "center" }}>Sürüm 1.1.0{DEMO ? " · önizleme" : ""}</Text>
     </ScrollView>
   );
 }

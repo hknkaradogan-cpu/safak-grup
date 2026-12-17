@@ -6,7 +6,7 @@ import { formatTL } from "@safak/pricing";
 import { FadeIn } from "@/components/fx";
 import { Badge, Btn, Card, Chips, DemoBanner, Muted, Notice } from "@/components/ui";
 import { adminBookings, adminCancel, approveBooking, assignStaff, listStaff, setFinalTotal, type BookingView } from "@/lib/data";
-import { CATEGORY_LABEL, STATUS_LABEL, fmtDay } from "@/lib/labels";
+import { CATEGORY_LABEL, PAY_LABEL, STATUS_LABEL, fmtDay } from "@/lib/labels";
 import { DEMO } from "@/lib/supabase";
 import { useConfirm } from "@/components/confirm";
 import { C } from "@/lib/theme";
@@ -19,6 +19,7 @@ export default function AdminBookings() {
   const [rows, setRows] = useState<BookingView[]>([]);
   const [staff, setStaff] = useState<{ id: string; full_name: string | null }[]>([]);
   const [totals, setTotals] = useState<Record<string, string>>({});
+  const [pick, setPick] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
 
@@ -58,17 +59,21 @@ export default function AdminBookings() {
                 style={{ width: 110, borderWidth: 1.5, borderColor: C.line, borderRadius: 10, padding: 8, textAlign: "right", color: C.ink }} />
               <Btn kind="outline" title="Kaydet" disabled={!(Number(totals[b.id]) > 0)} onPress={() => run(async () => { await setFinalTotal(b.id, Number(totals[b.id])); setTotals({ ...totals, [b.id]: "" }); })} style={{ paddingVertical: 8, minHeight: 40 }} />
             </View>
-            {!DEMO && ["beklemede", "onaylandi"].includes(b.status) && staff.length > 0 && (
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8, backgroundColor: "#f4f7fd", borderRadius: 12, padding: 10 }}>
+              <Text style={{ color: C.ink }}>Ödenen <Text style={{ fontWeight: "900" }}>{formatTL(b.paid)}</Text> / {formatTL(b.total)}</Text>
+              <Badge text={PAY_LABEL[b.payment_state] ?? b.payment_state} kind={b.payment_state === "aktarildi" ? "ok" : b.payment_state === "kapora_bekliyor" ? "warn" : "navy"} />
+            </View>
+            {["beklemede", "onaylandi"].includes(b.status) && staff.length > 0 && (
               <View style={{ marginTop: 8 }}>
-                <Muted>Personel ata:</Muted>
-                <Chips options={staff.map((s) => ({ code: s.id, label: s.full_name ?? s.id.slice(0, 6) }))} value={b.assigned[0]} onChange={(sid) => run(() => assignStaff(b.id, sid))} disabled={(sid) => b.assigned.includes(sid)} />
+                <Muted>Personel:</Muted>
+                <Chips options={staff.map((s) => ({ code: s.id, label: s.full_name ?? s.id.slice(0, 6) }))} value={pick[b.id] ?? b.assigned[0]} onChange={(sid) => b.status === "beklemede" ? setPick({ ...pick, [b.id]: sid }) : run(() => assignStaff(b.id, sid))} />
               </View>
             )}
             <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-              {b.status === "beklemede" && <Btn icon="checkmark-circle" title={DEMO ? "Onayla ve ata" : "Onayla"} onPress={() => run(() => approveBooking(b.id))} style={{ flex: 1 }} />}
-              {["beklemede", "onaylandi"].includes(b.status) && <Btn kind="danger" icon="close" title="İptal" onPress={async () => { if (await ask("İptal", "Rezervasyon iptal edilsin mi?", { ok: "İptal et", destructive: true })) run(() => adminCancel(b.id)); }} style={{ flex: 1 }} />}
+              {b.status === "beklemede" && <Btn icon="checkmark-circle" title={b.payment_state === "kapora_bekliyor" ? "Kapora bekleniyor" : "Onayla ve ata"} disabled={b.payment_state === "kapora_bekliyor"} onPress={() => run(() => approveBooking(b.id, pick[b.id] ?? staff[0]?.id))} style={{ flex: 1 }} />}
+              {["beklemede", "onaylandi"].includes(b.status) && <Btn kind="danger" icon="close" title="İptal" onPress={async () => { if (await ask("İptal", b.paid > 0 ? `Rezervasyon iptal edilecek; ${formatTL(b.paid)} iade listesine düşecek.` : "Rezervasyon iptal edilsin mi?", { ok: "İptal et", destructive: true })) run(() => adminCancel(b.id)); }} style={{ flex: 1 }} />}
             </View>
-            {DEMO && b.status === "beklemede" && <Muted>Önizlemede onaylanan iş örnek personele atanır.</Muted>}
+            {b.status === "tamamlandi" && !b.customer_approved_at && <Notice kind="info">Müşterinin fotoğraf onayı bekleniyor. Ödeme onaydan sonra hizmet verene geçer.</Notice>}
           </Card>
         </FadeIn>
       ))}

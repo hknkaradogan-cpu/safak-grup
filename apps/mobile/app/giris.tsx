@@ -1,82 +1,107 @@
+// Giriş: Müşteri / Personel / Yönetici ayrı sekmeler, hepsi şifreli
 import { useState } from "react";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { ScrollView, Text, View } from "react-native";
-import { isValidTrPhone } from "@safak/pricing";
 import { FadeIn } from "@/components/fx";
-import { Btn, Card, Check, Chips, Field, H, Muted, Notice, PressScale, type IconName } from "@/components/ui";
-import { Ionicons } from "@expo/vector-icons";
-import type { Role } from "@/lib/demo";
-import { useApp } from "@/lib/store";
-import { DEMO, supabase } from "@/lib/supabase";
+import { Btn, Card, Check, Chips, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
+import { DEMO_LOGINS } from "@/lib/demo";
+import { AuthError, useApp, type LoginKind } from "@/lib/store";
+import { DEMO } from "@/lib/supabase";
 import { C } from "@/lib/theme";
 
-const ROLES: { role: Role; title: string; sub: string; icon: IconName }[] = [
-  { role: "musteri", title: "Müşteri olarak dene", sub: "Fiyat hesapla, randevu al, işini takip et", icon: "person" },
-  { role: "personel", title: "Personel olarak dene", sub: "Görevler, işe başladım / tamamlandı, fotoğraf", icon: "briefcase" },
-  { role: "yonetici", title: "Yönetici olarak dene", sub: "Fiyatlar, fotoğraflar, rezervasyon onayı", icon: "settings" },
-];
+const KINDS = [
+  { code: "musteri", label: "Müşteri", icon: "person" },
+  { code: "personel", label: "Personel", icon: "briefcase" },
+  { code: "yonetici", label: "Yönetici", icon: "shield-checkmark" },
+] as const;
 
 export default function Login() {
-  const { demoLogin } = useApp();
+  const p = useLocalSearchParams<{ tur?: LoginKind; sonra?: string }>();
+  const { login, register } = useApp();
+  const [kind, setKind] = useState<LoginKind>(p.tur ?? "musteri");
   const [mode, setMode] = useState<"giris" | "kayit">("giris");
-  const [f, setF] = useState({ email: "", password: "", fullName: "", phone: "" });
+  const [f, setF] = useState({ identifier: "", password: "", full_name: "", phone: "", email: "", city: "", district: "", address: "" });
   const [kvkk, setKvkk] = useState(false);
+  const [issues, setIssues] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
 
-  if (DEMO) {
-    return (
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-        <Notice kind="info">Önizleme sürümünde şifre gerekmez. Denemek istediğiniz rolü seçin; istediğiniz zaman Profil'den çıkış yapıp başka rolle girebilirsiniz.</Notice>
-        {ROLES.map((r, i) => (
-          <FadeIn key={r.role} delay={i * 80}>
-            <PressScale label={r.title} onPress={async () => { await demoLogin(r.role); router.back(); }}
-              style={{ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: i === 0 ? C.gold : C.white, borderRadius: 18, padding: 18, shadowColor: C.navy900, shadowOpacity: 0.1, shadowRadius: 10, elevation: 3 }}>
-              <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: i === 0 ? "rgba(10,37,84,.12)" : "#eef3ff", alignItems: "center", justifyContent: "center" }}><Ionicons name={r.icon} size={24} color={C.navy800} /></View>
-              <View style={{ flex: 1 }}><Text style={{ fontSize: 17, fontWeight: "800", color: C.navy800 }}>{r.title}</Text><Muted>{r.sub}</Muted></View>
-            </PressScale>
-          </FadeIn>
-        ))}
-      </ScrollView>
-    );
-  }
+  const after = (k: LoginKind) => {
+    if (k === "yonetici") router.replace("/yonetim");
+    else if (k === "personel") router.replace("/personel");
+    else if (p.sonra) router.replace(p.sonra as "/rezervasyon");
+    else router.back();
+  };
 
   async function submit() {
-    setMsg(null);
-    if (mode === "kayit") {
-      if (!f.fullName.trim()) return setMsg({ kind: "err", text: "Ad soyad girin." });
-      if (!isValidTrPhone(f.phone)) return setMsg({ kind: "err", text: "Geçerli bir cep telefonu girin." });
-      if (f.password.length < 8) return setMsg({ kind: "err", text: "Şifre en az 8 karakter olmalı." });
-      if (!kvkk) return setMsg({ kind: "err", text: "KVKK aydınlatma metnini onaylamalısınız." });
-      setBusy(true);
-      const { data, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.password, options: { data: { full_name: f.fullName.trim(), phone: f.phone.replace(/\s/g, ""), kvkk_consent: "true" } } });
-      setBusy(false);
-      if (error) return setMsg({ kind: "err", text: error.message });
-      if (!data.session) return setMsg({ kind: "ok", text: "Kaydınız alındı. E-postanızdaki bağlantıyla hesabınızı doğrulayıp giriş yapın." });
-    } else {
-      setBusy(true);
-      const { error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.password });
-      setBusy(false);
-      if (error) return setMsg({ kind: "err", text: "E-posta veya şifre hatalı." });
+    setMsg(null); setIssues({});
+    setBusy(true);
+    try {
+      if (mode === "giris") {
+        if (!f.identifier.trim() || !f.password) throw new AuthError("Bilgilerinizi ve şifrenizi girin.");
+        await login(kind, f.identifier, f.password);
+        after(kind);
+      } else {
+        if (!kvkk) throw new AuthError("KVKK aydınlatma metnini onaylamalısınız.");
+        const r = await register(kind === "personel" ? "personel" : "musteri", f);
+        if (r === "onay_bekliyor") { setMode("giris"); setMsg({ kind: "ok", text: "Personel kaydınız alındı. Yönetici onayladıktan sonra telefonunuz ve şifrenizle giriş yapabilirsiniz." }); }
+        else after("musteri");
+      }
+    } catch (e) {
+      const a = e as AuthError;
+      setIssues(a.issues ?? {}); setMsg({ kind: "err", text: a.message });
     }
-    router.back();
+    setBusy(false);
   }
 
+  const idLabel = kind === "yonetici" ? (DEMO ? "Kullanıcı adı" : "E-posta") : DEMO ? "Cep telefonu" : "E-posta";
+
   return (
-    <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
-      <Chips options={[{ code: "giris", label: "Giriş yap" }, { code: "kayit", label: "Üye ol" }]} value={mode} onChange={setMode} />
-      <Card>
-        <H icon={mode === "giris" ? "log-in" : "person-add"}>{mode === "giris" ? "Hesabınıza giriş yapın" : "Yeni üyelik"}</H>
-        {mode === "kayit" && <>
-          <Field label="Ad soyad" value={f.fullName} onChangeText={(v) => setF({ ...f, fullName: v })} autoComplete="name" />
-          <Field label="Cep telefonu" keyboardType="phone-pad" value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} />
-        </>}
-        <Field label="E-posta" keyboardType="email-address" autoCapitalize="none" value={f.email} onChangeText={(v) => setF({ ...f, email: v })} autoComplete="email" />
-        <Field label="Şifre" secureTextEntry value={f.password} onChangeText={(v) => setF({ ...f, password: v })} />
-        {mode === "kayit" && <Check checked={kvkk} onToggle={() => setKvkk(!kvkk)}>KVKK Aydınlatma Metni&apos;ni okudum ve kabul ediyorum.</Check>}
-        {msg && <Notice kind={msg.kind === "ok" ? "ok" : "err"}>{msg.text}</Notice>}
-        <Btn title={mode === "giris" ? "Giriş yap" : "Üye ol"} onPress={submit} loading={busy} style={{ marginTop: 8 }} />
-      </Card>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      {DEMO && <DemoBanner />}
+      <Chips options={KINDS.map((k) => ({ ...k }))} value={kind} onChange={(k) => { setKind(k); setMode("giris"); setMsg(null); setIssues({}); }} />
+      <FadeIn key={`${kind}-${mode}`}>
+        <Card>
+          <H icon={kind === "yonetici" ? "shield-checkmark" : kind === "personel" ? "briefcase" : mode === "giris" ? "log-in" : "person-add"}>
+            {kind === "yonetici" ? "Yönetici girişi" : kind === "personel" ? (mode === "giris" ? "Personel girişi" : "Personel kaydı") : mode === "giris" ? "Müşteri girişi" : "Müşteri üyeliği"}
+          </H>
+          {kind === "personel" && mode === "kayit" && <Muted>Kaydınız yöneticiye iletilir. Onaylandığında görevlerinizi görebilirsiniz.</Muted>}
+          {kind === "musteri" && mode === "kayit" && <Muted>Adresinizi bir kez girin; randevularda otomatik gelsin.</Muted>}
+
+          {mode === "giris" ? (
+            <View style={{ marginTop: 10 }}>
+              <Field label={idLabel} value={f.identifier} onChangeText={set("identifier")} autoCapitalize="none" keyboardType={kind !== "yonetici" && DEMO ? "phone-pad" : "email-address"} placeholder={kind === "yonetici" && DEMO ? "yonetici" : DEMO ? "05xx xxx xx xx" : "ornek@eposta.com"} />
+              <Field label="Şifre" secureTextEntry value={f.password} onChangeText={set("password")} />
+            </View>
+          ) : (
+            <View style={{ marginTop: 10 }}>
+              <Field label="Ad soyad" value={f.full_name} onChangeText={set("full_name")} error={issues.full_name} autoComplete="name" />
+              <Field label="Cep telefonu" keyboardType="phone-pad" placeholder="05xx xxx xx xx" value={f.phone} onChangeText={set("phone")} error={issues.phone} />
+              {!DEMO && <Field label="E-posta" keyboardType="email-address" autoCapitalize="none" value={f.email} onChangeText={set("email")} error={issues.email} />}
+              <Field label="Şifre (en az 6 karakter)" secureTextEntry value={f.password} onChangeText={set("password")} error={issues.password} />
+              {kind === "musteri" && <>
+                <Text style={{ fontWeight: "800", color: C.navy800, marginVertical: 6 }}>Adresiniz</Text>
+                <Field label="Şehir" value={f.city} onChangeText={set("city")} error={issues.city} />
+                <Field label="İlçe" value={f.district} onChangeText={set("district")} error={issues.district} />
+                <Field label="Açık adres" multiline value={f.address} onChangeText={set("address")} error={issues.address} placeholder="Mahalle, sokak, bina no, daire no" />
+              </>}
+              <Check checked={kvkk} onToggle={() => setKvkk(!kvkk)}>KVKK Aydınlatma Metni&apos;ni okudum; bilgilerimin hizmet için işlenmesini kabul ediyorum.</Check>
+            </View>
+          )}
+          {msg && <Notice kind={msg.kind === "ok" ? "ok" : "err"}>{msg.text}</Notice>}
+          <Btn icon={mode === "giris" ? "log-in" : "checkmark-circle"} title={mode === "giris" ? "Giriş yap" : kind === "personel" ? "Kaydımı gönder" : "Üye ol ve devam et"} onPress={submit} loading={busy} style={{ marginTop: 8 }} />
+          {kind !== "yonetici" && (
+            <Btn kind="outline" title={mode === "giris" ? (kind === "personel" ? "Hesabınız yok mu? Personel kaydı" : "Hesabınız yok mu? Üye olun") : "Zaten hesabım var, giriş yap"} onPress={() => { setMode(mode === "giris" ? "kayit" : "giris"); setMsg(null); setIssues({}); }} style={{ marginTop: 10 }} />
+          )}
+        </Card>
+      </FadeIn>
+      {kind === "musteri" && mode === "giris" && <Btn kind="outline" icon="arrow-forward" title="Üye olmadan devam et (fiyat bak)" onPress={() => router.replace("/")} />}
+      {DEMO && kind !== "musteri" && (
+        <Notice kind="info">
+          {kind === "yonetici" ? `Önizleme yönetici hesabı: kullanıcı adı "${DEMO_LOGINS.yonetici.username}", şifre "${DEMO_LOGINS.yonetici.password}". Gerçek sürümde kendi şifrenizi belirlersiniz.` : `Önizleme personel hesabı: telefon ${DEMO_LOGINS.personel.phone}, şifre "${DEMO_LOGINS.personel.password}". Yeni personel kaydı yönetici onayı ister.`}
+        </Notice>
+      )}
     </ScrollView>
   );
 }
