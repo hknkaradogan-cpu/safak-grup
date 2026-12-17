@@ -6,7 +6,7 @@ Bu akış, ödeme kuruluşlarının **pazaryeri** hizmetiyle birebir uyumludur: 
 ## 1. Şirket ve belgeler
 - Pazaryeri (bekletmeli / bölünmüş) ödeme için **şirket** gerekir; şahıs işletmesi ile normal sanal POS alınabilir.
 - Hazırlayın: vergi levhası, imza sirküleri, ticaret sicil gazetesi, şirket ortaklarının kimlik fotokopileri, şirket adına banka hesabı (IBAN).
-- Sitede bulunması gerekenler: Mesafeli satış sözleşmesi, iptal/iade koşulları, KVKK metni, iletişim bilgileri (bunlar için sayfa şablonları hazır, metinleri hukukçunuz kesinleştirmeli).
+- Sitede bulunması gerekenler: Mesafeli satış sözleşmesi, iptal/iade koşulları, KVKK metni, iletişim bilgileri. KVKK taslağı sitede var; mesafeli satış ve iade sayfaları eklenecek, metinleri hukukçunuz kesinleştirmeli.
 
 ## 2. Ödeme kuruluşu seçimi ve başvuru
 | | iyzico | PayTR |
