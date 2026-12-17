@@ -4,7 +4,7 @@
 
 import type { CleaningLevel, ExtraCode, HomeCondition, ResidenceType, RoomType } from "./types";
 
-export type PriceUnit = "TL" | "TL/m²" | "TL/adet" | "TL/kat" | "TL/gün" | "TL/ay" | "TL/hafta" | "%" | "adet" | "m²";
+export type PriceUnit = "TL" | "TL/m²" | "TL/adet" | "TL/kat" | "TL/gün" | "TL/ay" | "TL/hafta" | "%" | "adet" | "m²" | "TL/saat" | "gün";
 
 export interface CatalogItem {
   key: string;
@@ -65,6 +65,14 @@ const roomSamples: Record<RoomType, { base: number; m2: number }> = {
   "5+1": { base: 3500, m2: 180 },
 };
 
+/** Personel kiralama örnek günlük ücretleri (kodlar staff.ts STAFF_POSITIONS ile aynı) */
+const HIRE_SAMPLES = [
+  { code: "kat_gorevlisi", label: "Kat görevlisi", sample: 1400 }, { code: "meydanci", label: "Meydancı", sample: 1300 },
+  { code: "temizlik_personeli", label: "Temizlik personeli", sample: 1300 }, { code: "cam_temizleme", label: "Cam temizleme personeli", sample: 1600 },
+  { code: "ofis_temizlik", label: "Ofis temizlik personeli", sample: 1300 }, { code: "ekip_sefi", label: "Ekip şefi", sample: 1900 },
+  { code: "temizlik_muduru", label: "Temizlik müdürü", sample: 2600 }, { code: "endustriyel", label: "Endüstriyel temizlik personeli", sample: 1700 },
+];
+
 export const CATALOG: CatalogItem[] = [
   // --- Ev ve daire: temel fiyat ve dahil metrekare
   ...ROOM_TYPES.flatMap((r) => [
@@ -92,6 +100,7 @@ export const CATALOG: CatalogItem[] = [
   { key: "home.extra.kitchen", group: "Ev – Ek alanlar", label: "Ek mutfak", unit: "TL/adet", sample: 300 },
   { key: "home.floor_no_elevator", group: "Ev – Ek alanlar", label: "Asansörsüz, 2. kat üzeri her kat", unit: "TL/kat", sample: 50 },
   { key: "home.furnished", group: "Ev – Ek alanlar", label: "Eşyalı ev farkı", unit: "TL", sample: 200 },
+  { key: "home.materials", group: "Ev – Ek alanlar", label: "Temizlik malzemesi ekip getirirse", unit: "TL", sample: 250 },
   { key: "home.condition_pct.iyi", group: "Ev – Temizlik durumu", label: "Temiz / bakımlı", unit: "%", sample: 0 },
   { key: "home.condition_pct.orta", group: "Ev – Temizlik durumu", label: "Orta", unit: "%", sample: 10 },
   { key: "home.condition_pct.kirli", group: "Ev – Temizlik durumu", label: "Kirli", unit: "%", sample: 25 },
@@ -100,6 +109,10 @@ export const CATALOG: CatalogItem[] = [
   { key: "home.level.detayli", group: "Ev – Temizlik seviyesi", label: "Detaylı temizlik", unit: "TL", sample: 300 },
   { key: "home.level.bos_ev", group: "Ev – Temizlik seviyesi", label: "Boş ev temizliği", unit: "TL", sample: 400 },
 
+  // --- Personel kiralama: 8 saatlik gün ücreti + 8 saati aşan her saat için ek mesai
+  ...HIRE_SAMPLES.map((p) => ({ key: `staffhire.day.${p.code}`, group: "Personel kiralama", label: `${p.label} (kişi / 8 saatlik gün)`, unit: "TL/gün" as const, sample: p.sample })),
+  { key: "staffhire.overtime", group: "Personel kiralama", label: "Ek mesai (8 saati aşan her saat, kişi başı)", unit: "TL/saat", sample: 200 },
+  { key: "staffhire.month_days", group: "Personel kiralama", label: "Bir ayda çalışılan gün", unit: "gün", sample: 26 },
   // --- Ek hizmetler
   ...EXTRAS.map((e) => ({ key: `extra.${e.code}`, group: "Halı, koltuk, perde, cila ve ek hizmetler", label: `${e.label} (${e.unitLabel})`, unit: e.unit, sample: e.sample })),
 

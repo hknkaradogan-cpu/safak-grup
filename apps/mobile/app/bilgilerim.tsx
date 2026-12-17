@@ -1,7 +1,8 @@
 // Personel: Sigorta (SGK işe giriş) bilgilerim. Yalnızca personelin kendisi ve yönetici görür.
+import { KScroll } from "@/components/KScroll";
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Badge, Btn, Card, Check, Chips, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
 import { FormError, myInsurance, saveInsurance, type InsuranceView } from "@/lib/data";
 import { useApp } from "@/lib/store";
@@ -37,7 +38,7 @@ export default function Insurance() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
       {DEMO && <DemoBanner />}
       {cur && (
         <Card style={{ backgroundColor: cur.sgk_status === "giris_yapildi" ? "#eaf8ef" : "#fff8e1" }}>
@@ -71,6 +72,6 @@ export default function Insurance() {
         </Card>
       )}
       {!edit && msg ? <Notice kind={msg.kind}>{msg.text}</Notice> : null}
-    </ScrollView>
+    </KScroll>
   );
 }

@@ -1,7 +1,8 @@
 // Yönetici: personel kayıtlarını onaylama, pasife alma, izin talepleri
+import { KScroll } from "@/components/KScroll";
 import { useCallback, useEffect, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
-import { Linking, ScrollView, Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 import { FadeIn } from "@/components/fx";
 import { Badge, Btn, Card, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
 import { accessRequests, allLeaves, createStaff, insuranceStatuses, listStaff, setAccessRequest, setLeave, setStaffApproved, type AccessRequest, type StaffAccount } from "@/lib/data";
@@ -24,7 +25,7 @@ export default function StaffAdmin() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
   const pending = staff.filter((s) => !s.approved);
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       {DEMO && <DemoBanner />}
       {reqs.some((r) => r.status === "yeni") && (
         <Card style={{ borderWidth: 2, borderColor: C.gold }}>
@@ -88,7 +89,7 @@ export default function StaffAdmin() {
           </View>
         ))}
       </Card>
-    </ScrollView>
+    </KScroll>
   );
 }
 

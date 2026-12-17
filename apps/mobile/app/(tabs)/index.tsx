@@ -68,7 +68,7 @@ export default function Home() {
           <FadeIn delay={340}><Big icon="calendar" title="Randevu Oluştur" onPress={() => router.push("/fiyat")} /></FadeIn>
           <FadeIn delay={410}><Big icon="people" title="Personel Talebi" onPress={() => router.push("/personel-talebi")} /></FadeIn>
           <FadeIn delay={450}><Big icon="ribbon" title="Belgelerimiz" sub="Ruhsat · Sertifika · Referans" onPress={() => router.push("/belgeler")} /></FadeIn>
-          <FadeIn delay={480}><Big icon="share-social" title="Uygulamayı paylaş" sub="Android · iPhone · Web" onPress={() => sendVia("share", customerInvite(config?.company))} /></FadeIn>
+          <FadeIn delay={480}><Big icon="heart" title="Bizi önerin" sub="Google Play · App Store" onPress={() => sendVia("share", customerInvite(config?.company))} /></FadeIn>
           {profile?.role === "yonetici" && <FadeIn delay={480}><Big icon="settings" title="Yönetim" sub="Fiyat · Fotoğraf · Rezervasyon" onPress={() => router.push("/yonetim")} /></FadeIn>}
           {isStaff && <FadeIn delay={520}><Big icon="briefcase" title="Görevlerim" sub="Personel paneli" onPress={() => router.push("/personel")} /></FadeIn>}
         </View>

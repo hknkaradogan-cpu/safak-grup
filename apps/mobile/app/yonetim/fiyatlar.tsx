@@ -1,6 +1,7 @@
 // Yönetici: fiyatları telefondan yazıp kaydetme. Kaydedilen fiyat web ve uygulamada hemen geçerli olur.
+import { KScroll } from "@/components/KScroll";
 import { useEffect, useMemo, useState } from "react";
-import { ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Switch, Text, TextInput, View } from "react-native";
 import { calculateQuote, formatTL } from "@safak/pricing";
 import { Btn, Card, H, Muted, Notice } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -57,7 +58,7 @@ export default function PriceEditor() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+      <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
         <Card style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <View style={{ flex: 1 }}><Text style={{ fontWeight: "800", color: C.navy800 }}>Tarife yayında</Text><Muted>{published ? "Müşteriler kesin fiyat görüyor" : "Müşteriler 'tahmini' görüyor"}</Muted></View>
           <Switch value={published} onValueChange={togglePublish} trackColor={{ true: C.ok }} />
@@ -80,7 +81,7 @@ export default function PriceEditor() {
             })}
           </Card>
         ))}
-      </ScrollView>
+      </KScroll>
       <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: C.navy800, padding: 14, gap: 8 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
           <Text style={{ color: "#c9d5ee" }}>Örnek: 3+1, 100 m², detaylı</Text>

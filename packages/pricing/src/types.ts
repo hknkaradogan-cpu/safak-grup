@@ -39,6 +39,8 @@ export interface HomeInput {
   condition?: HomeCondition;
   level?: CleaningLevel;
   extras?: ExtraSelection;
+  /** Temizlik malzemesi: "musteri" = evde var, "firma" = ekip getirir (ücret eklenir) */
+  materials?: "musteri" | "firma";
   transportZone?: string;
 }
 

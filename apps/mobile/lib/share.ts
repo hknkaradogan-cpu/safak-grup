@@ -13,9 +13,13 @@ export function downloadLinks(c: Company | null | undefined) {
   return out;
 }
 
+/** Müşterinin "Bizi önerin" mesajı: önce Play Store / App Store, mağaza linki yoksa indirme sayfası */
 export function customerInvite(c: Company | null | undefined) {
-  const links = downloadLinks(c);
-  return [`${c?.name || "Şafak Grup"} temizlik uygulaması: fiyatını anında gör, randevunu al, işini takip et.`, ...(links.length ? links : ["Uygulama mağazalarda \"Şafak Grup\" adıyla yakında."])].join("\n");
+  const store: string[] = [];
+  if (c?.playStoreUrl) store.push(`Android (Google Play): ${c.playStoreUrl}`);
+  if (c?.appStoreUrl) store.push(`iPhone (App Store): ${c.appStoreUrl}`);
+  const links = store.length ? store : c?.shareUrl ? [`İndir: ${c.shareUrl}`] : downloadLinks(c);
+  return [`${c?.name || "Şafak Grup"}'u öneriyorum: temizlik fiyatını anında görüp randevu alabilirsin.`, ...(links.length ? links : ["Google Play ve App Store'da \"Şafak Grup\" adıyla arayın."])].join("\n");
 }
 
 export function staffInvite(c: Company | null | undefined, f: { full_name: string; email: string; password: string }) {

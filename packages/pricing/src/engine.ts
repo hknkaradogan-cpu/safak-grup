@@ -126,6 +126,8 @@ function quoteHome(c: Calc, d: HomeInput) {
     const label = d.level === "detayli" ? "Detaylı temizlik" : "Boş ev temizliği";
     c.add(`home.level.${d.level}`, label, c.price(`home.level.${d.level}`));
   }
+  // Evde temizlik malzemesi yoksa ekip getirir: yöneticinin belirlediği malzeme ücreti
+  if (d.materials === "firma") c.add("home.materials", "Temizlik malzemesi (ekip getirir)", c.price("home.materials"));
   addExtras(c, d.extras);
 }
 

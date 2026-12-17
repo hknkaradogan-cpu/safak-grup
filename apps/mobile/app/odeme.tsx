@@ -1,10 +1,11 @@
 // Ödeme: ödeme yapılmadan randevu oluşmaz. Kart veya cüzdan bakiyesiyle ödenir.
 // Para ne müşteride ne firmada durur: ödeme kuruluşunun güvenli havuzunda bekler,
 // müşteri "işi ve ödemeyi onaylıyorum" deyince firmanın hesabına geçer.
+import { KScroll } from "@/components/KScroll";
 import { useCallback, useState } from "react";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { Linking, Pressable, Text, View } from "react-native";
 import { formatTL } from "@safak/pricing";
 import { Confetti, CountUp, FadeIn } from "@/components/fx";
 import { Btn, Card, H, Muted, Notice } from "@/components/ui";
@@ -64,7 +65,7 @@ export default function Payment() {
 
   if (done) {
     return (
-      <ScrollView contentContainerStyle={{ padding: 16 }}>
+      <KScroll contentContainerStyle={{ padding: 16 }}>
         <FadeIn>
           <Card style={{ alignItems: "center", gap: 8, paddingVertical: 26, overflow: "hidden" }}>
             <Confetti run />
@@ -76,12 +77,12 @@ export default function Payment() {
           </Card>
         </FadeIn>
         <Btn kind="gold" icon="pulse" title="İşimi takip et" onPress={() => router.replace("/islerim")} />
-      </ScrollView>
+      </KScroll>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <FadeIn>
         <Card>
           <H icon={tur === "kapora" ? "card" : "wallet"}>{tur === "kapora" ? (b.deposit_percent >= 100 ? "Güvenli ödeme" : `%${b.deposit_percent} ön ödeme`) : "Kalan ödeme"}</H>
@@ -142,6 +143,6 @@ export default function Payment() {
           router.replace("/fiyat");
         }} />
       )}
-    </ScrollView>
+    </KScroll>
   );
 }

@@ -1,6 +1,7 @@
 // Yönetici: site adı, telefonlar, e-postalar, adres (sitenin alt kısmında ve uygulamada görünür)
+import { KScroll } from "@/components/KScroll";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Btn, Card, Field, H, Muted, Notice } from "@/components/ui";
 import { api, type Company } from "@/lib/api";
 import { useApp } from "@/lib/store";
@@ -41,7 +42,7 @@ export default function CompanyInfo() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <Card>
         <H>Site bilgileri</H>
         <Field label="Site / firma adı" value={c.name} onChangeText={(v) => setC({ ...c, name: v })} />
@@ -74,6 +75,6 @@ export default function CompanyInfo() {
       </Card>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
       <Btn kind="gold" icon="save" title="Kaydet" onPress={save} loading={busy} />
-    </ScrollView>
+    </KScroll>
   );
 }

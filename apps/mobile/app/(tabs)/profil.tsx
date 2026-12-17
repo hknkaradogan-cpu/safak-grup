@@ -1,7 +1,8 @@
+import { KScroll } from "@/components/KScroll";
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Linking, Platform, ScrollView, Text, View } from "react-native";
+import { Linking, Platform, Text, View } from "react-native";
 import { useConfirm } from "@/components/confirm";
 import { FadeIn } from "@/components/fx";
 import { Badge, Btn, Card, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
@@ -23,7 +24,7 @@ export default function Profile() {
   const tel = (p: string) => Linking.openURL(`tel:${p.replace(/[^\d+]/g, "")}`);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       {DEMO && <DemoBanner />}
       <FadeIn>
         {userId && profile ? (
@@ -76,14 +77,11 @@ export default function Profile() {
       {DEMO && <Btn kind="danger" icon="refresh" title="Önizleme verilerini sıfırla" onPress={async () => { if (await ask("Sıfırla", "Bu cihazdaki önizleme verileri silinsin mi?", { ok: "Sıfırla", destructive: true })) { await resetDemo(); await signOut(); reloadConfig(); } }} />}
       <UpdateCheck />
       <Card style={{ backgroundColor: "#fff8e1" }}>
-        <H icon="share-social">Uygulamayı paylaş</H>
-        <Muted>Arkadaşınıza gönderin: açtığı sayfadan Android, iPhone veya web'i seçsin.</Muted>
-        <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-          <Btn kind="gold" icon="logo-whatsapp" title="WhatsApp" onPress={() => sendVia("whatsapp", customerInvite(config?.company))} style={{ flex: 1 }} />
-          <Btn icon="share-social" title="Paylaş" onPress={() => sendVia("share", customerInvite(config?.company))} style={{ flex: 1 }} />
-        </View>
+        <H icon="heart">Bizi önerin</H>
+        <Muted>Memnun kaldıysanız yakınlarınıza önerin: Google Play ve App Store bağlantımız gönderilir.</Muted>
+        <Btn kind="gold" icon="share-social" title="Önerin" onPress={() => sendVia("share", customerInvite(config?.company))} style={{ marginTop: 8 }} />
       </Card>
-    </ScrollView>
+    </KScroll>
   );
 }
 

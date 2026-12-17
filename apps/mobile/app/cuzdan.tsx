@@ -1,8 +1,9 @@
 // Cüzdanım: uygulama içi bakiye. Gerçek sürümde bakiye lisanslı ödeme kuruluşunda tutulur;
 // Şafak Grup müşteri parasını kendi hesabında bekletmez.
+import { KScroll } from "@/components/KScroll";
 import { useCallback, useState } from "react";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { Linking, ScrollView, Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 import { formatTL } from "@safak/pricing";
 import { CountUp, FadeIn } from "@/components/fx";
 import { Btn, Card, Chips, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
@@ -35,7 +36,7 @@ export default function Wallet() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       {DEMO && <DemoBanner />}
       <FadeIn>
         <Card style={{ backgroundColor: C.navy800 }}>
@@ -67,6 +68,6 @@ export default function Wallet() {
           </View>
         ))}
       </Card>
-    </ScrollView>
+    </KScroll>
   );
 }

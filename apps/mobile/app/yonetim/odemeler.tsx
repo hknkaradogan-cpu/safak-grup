@@ -1,7 +1,8 @@
 // Yönetici: ödemeler (güvencede bekleyen, hizmet verene aktarılan, bekleyen) ve kapora oranı
+import { KScroll } from "@/components/KScroll";
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { RefreshControl, Text, TextInput, View } from "react-native";
 import { formatTL } from "@safak/pricing";
 import { CountUp, FadeIn } from "@/components/fx";
 import { Badge, Btn, Card, DemoBanner, H, Muted, Notice } from "@/components/ui";
@@ -40,7 +41,7 @@ export default function Payments() {
   const ledger = rows.flatMap((b) => b.payments.map((p) => ({ ...p, code: b.code }))).sort((a, b) => b.at.localeCompare(a.at));
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
       {DEMO && <DemoBanner />}
       {sum && (
         <FadeIn>
@@ -87,6 +88,6 @@ export default function Payments() {
         ))}
         {DEMO && <Muted>Önizleme: hareketler simülasyondur, gerçek para hareketi yoktur.</Muted>}
       </Card>
-    </ScrollView>
+    </KScroll>
   );
 }

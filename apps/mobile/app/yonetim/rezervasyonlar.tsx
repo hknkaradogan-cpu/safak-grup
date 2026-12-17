@@ -1,7 +1,8 @@
 // Yönetici: rezervasyonları onaylama, kesin fiyat girme, personel atama
+import { KScroll } from "@/components/KScroll";
 import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { Linking, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { Linking, RefreshControl, Text, TextInput, View } from "react-native";
 import { formatTL } from "@safak/pricing";
 import { FadeIn } from "@/components/fx";
 import { Badge, Btn, Card, Chips, DemoBanner, Muted, Notice } from "@/components/ui";
@@ -34,7 +35,7 @@ export default function AdminBookings() {
   const run = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { await ask("Hata", (e as Error).message, { cancel: null }); } load(); };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
       {DEMO && <DemoBanner />}
       <Chips options={FILTERS.map((f) => ({ code: f, label: f === "hepsi" ? "Hepsi" : STATUS_LABEL[f] }))} value={filter} onChange={setFilter} />
       {err ? <Notice kind="err">{err}</Notice> : null}
@@ -77,6 +78,6 @@ export default function AdminBookings() {
           </Card>
         </FadeIn>
       ))}
-    </ScrollView>
+    </KScroll>
   );
 }

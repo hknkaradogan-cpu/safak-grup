@@ -1,8 +1,9 @@
 // Personel uygulaması: günlük görevler, adres, işe başladım / tamamlandı, fotoğraf, geçmiş, izin
+import { KScroll } from "@/components/KScroll";
 import { useCallback, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { Linking, Platform, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Linking, Platform, RefreshControl, Text, View } from "react-native";
 import { FadeIn } from "@/components/fx";
 import { Badge, Btn, Card, Chips, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
 import { addJobPhoto, myLeaves, requestLeave, staffSetStatus, staffTasks, type BookingView, chatUnread } from "@/lib/data";
@@ -68,7 +69,7 @@ export default function StaffHome() {
   const list = tasks.filter((b) => (tab === "bugun" ? b.day === t && b.status !== "iptal" : tab === "yaklasan" ? b.day >= t && !["tamamlandi", "iptal"].includes(b.status) : b.day < t || ["tamamlandi", "iptal"].includes(b.status)));
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
       {DEMO && <DemoBanner />}
       <Btn kind="gold" icon="chatbubbles" title={unread ? `Yönetici ile sohbet (${unread} yeni)` : "Yönetici ile sohbet"} onPress={() => router.push("/sohbet")} style={{ marginBottom: 10 }} />
       <Btn kind="outline" icon="shield-checkmark" title="Sigorta bilgilerim (SGK girişi için)" onPress={() => router.push("/bilgilerim")} style={{ marginBottom: 10 }} />
@@ -129,6 +130,6 @@ export default function StaffHome() {
           </FadeIn>
         );
       })}
-    </ScrollView>
+    </KScroll>
   );
 }

@@ -1,4 +1,5 @@
-import { normalizePhone, validateStaffRequest, type StaffRequestInput } from "@safak/pricing";
+import { normalizePhone, quoteStaffHire, validateStaffRequest, type StaffRequestInput } from "@safak/pricing";
+import { loadPricing } from "@/lib/pricing-server";
 import { body, clean, fail, json, rateLimited } from "@/lib/api";
 import { getRequestUser, supabaseAdmin } from "@/lib/supabase/server";
 
@@ -9,6 +10,12 @@ export async function POST(req: Request) {
   const issues = validateStaffRequest(r);
   if (issues.length) return fail("Eksik bilgiler var.", 422, { issues: Object.fromEntries(issues.map((i) => [i.field, i.message])) });
   const user = await getRequestUser(req);
+  // Tam gün = 8 saat; elle girilen saatte 8'i aşan kısım ek mesai. Tutar sunucuda güncel fiyatlarla hesaplanır.
+  const shift = r.shift === "manuel" ? "manuel" : "tam_gun";
+  const dailyHours = shift === "tam_gun" ? 8 : r.dailyHours;
+  const materials = (Array.isArray(r.materials) ? r.materials : []).map((m) => clean(String(m), 60)).filter(Boolean).slice(0, 30);
+  const { prices } = await loadPricing();
+  const est = quoteStaffHire({ positions: r.positions, durationValue: r.durationValue, durationUnit: r.durationUnit, dailyHours }, prices);
   const admin = supabaseAdmin();
   const { data, error } = await admin
     .from("staff_requests")
@@ -24,7 +31,12 @@ export async function POST(req: Request) {
       start_date: r.startDate,
       duration_value: Math.floor(r.durationValue),
       duration_unit: r.durationUnit === "ay" ? "ay" : "gun",
-      daily_hours: r.dailyHours,
+      daily_hours: dailyHours,
+      shift,
+      overtime_hours: est.overtimeHours,
+      materials,
+      materials_note: clean(r.materialsNote, 1000) || null,
+      estimate: est.missing.length ? null : est.total,
       accommodation: Boolean(r.accommodation),
       meals: Boolean(r.meals),
       note: clean(r.note, 2000) || null,

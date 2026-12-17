@@ -1,3 +1,4 @@
+import { KScroll } from "@/components/KScroll";
 import { useEffect, useMemo, useState } from "react";
 import { router } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -83,7 +84,7 @@ export default function Booking() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <Card>
         <Muted>{quote.quoteOnly ? "Keşif randevusu" : config!.published ? "Toplam fiyat" : "Tahmini tutar"}</Muted>
         {!quote.quoteOnly && config?.depositPercent ? <Text style={{ color: C.muted, marginTop: 4 }}>{config.depositPercent >= 100 ? "Randevu, ödemenin tamamı yapılınca oluşur. Ödenecek:" : `Randevu, %${config.depositPercent} ön ödeme yapılınca oluşur. Ön ödeme:`} <Text style={{ fontWeight: "900", color: C.navy800 }}>{formatTL(Math.round((quote.total * config.depositPercent) / 100))}</Text></Text> : null}
@@ -135,6 +136,6 @@ export default function Booking() {
       </Card>
       {error ? <Notice kind="err">{error}</Notice> : null}
       <Btn kind="gold" icon="checkmark-done" title={config?.depositPercent && !quote.quoteOnly ? "Devam: güvenli ödeme" : "Randevuyu oluştur"} onPress={submit} loading={busy} />
-    </ScrollView>
+    </KScroll>
   );
 }

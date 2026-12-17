@@ -13,6 +13,13 @@ export const STAFF_POSITIONS = [
 
 export type StaffPositionCode = (typeof STAFF_POSITIONS)[number]["code"];
 
+/** Müşterinin isteyebileceği temizlik malzemeleri (sadece müşteri tarafı) */
+export const MATERIAL_OPTIONS = [
+  "Yüzey temizleyici", "Cam temizleyici", "Kireç sökücü", "Çamaşır suyu / dezenfektan", "Yağ çözücü",
+  "Mikrofiber bez", "Mop ve kova", "Süpürge", "Islak zemin uyarı levhası", "Çöp poşeti",
+  "Eldiven", "Tuvalet kağıdı / havlu kağıt", "Sıvı sabun", "Zemin yıkama makinesi",
+] as const;
+
 export interface StaffRequestInput {
   companyName: string;
   contactName: string;
@@ -25,6 +32,11 @@ export interface StaffRequestInput {
   durationValue: number;
   durationUnit: "gun" | "ay";
   dailyHours: number;
+  /** "tam_gun" = 8 saat; "manuel" = dailyHours elle girilir (8 saati aşanı ek mesai) */
+  shift?: "tam_gun" | "manuel";
+  /** İstenen temizlik malzemeleri ve elle yazılanlar */
+  materials?: string[];
+  materialsNote?: string;
   accommodation: boolean;
   meals: boolean;
   note?: string;
@@ -109,4 +121,25 @@ export function validateInsurance(f: Partial<InsuranceInfo>): Record<string, str
   if ((f.emergency_name ?? "").trim().length < 3) e.emergency_name = "Acil durumda aranacak kişiyi girin.";
   if (!isValidTrPhone(f.emergency_phone ?? "")) e.emergency_phone = "Geçerli bir telefon girin.";
   return e;
+}
+
+
+/** Personel kiralama tahmini: kişi × gün × (8 saatlik gün ücreti + 8 saati aşan saat × ek mesai) */
+export function quoteStaffHire(r: Pick<StaffRequestInput, "positions" | "durationValue" | "durationUnit" | "dailyHours">, prices: Record<string, number>) {
+  const hours = Math.max(1, Math.min(16, Math.round(Number(r.dailyHours) || 8)));
+  const overtimeHours = Math.max(0, hours - 8);
+  const monthDays = prices["staffhire.month_days"] ?? 26;
+  const days = r.durationUnit === "ay" ? Math.round(Number(r.durationValue) * monthDays) : Math.round(Number(r.durationValue));
+  const ot = prices["staffhire.overtime"];
+  const missing: string[] = [];
+  if (overtimeHours > 0 && typeof ot !== "number") missing.push("staffhire.overtime");
+  const lines = r.positions.filter((p) => p.count > 0).map((p) => {
+    const key = `staffhire.day.${p.position}`; const day = prices[key];
+    if (typeof day !== "number") missing.push(key);
+    const label = STAFF_POSITIONS.find((x) => x.code === p.position)?.label ?? p.position;
+    const base = (day ?? 0) * p.count * days;
+    const extra = overtimeHours * (ot ?? 0) * p.count * days;
+    return { key, label: `${label}: ${p.count} kişi × ${days} gün`, base, overtime: extra, amount: Math.round(base + extra) };
+  });
+  return { hours, overtimeHours, days, lines, overtimeTotal: Math.round(lines.reduce((t, l) => t + l.overtime, 0)), total: lines.reduce((t, l) => t + l.amount, 0), missing };
 }

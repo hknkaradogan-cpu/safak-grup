@@ -1,7 +1,8 @@
 // Giriş: Müşteri / Personel / Yönetici ayrı sekmeler, hepsi şifreli
+import { KScroll } from "@/components/KScroll";
 import { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
-import { ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { FadeIn } from "@/components/fx";
 import { Btn, Card, Check, Chips, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
 import { DEMO_LOGINS } from "@/lib/demo";
@@ -59,7 +60,7 @@ export default function Login() {
   const idLabel = kind === "yonetici" ? (DEMO ? "Kullanıcı adı" : "E-posta") : DEMO ? "Cep telefonu" : "E-posta";
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       {DEMO && <DemoBanner />}
       <Chips options={KINDS.map((k) => ({ ...k }))} value={kind} onChange={(k) => { setKind(k); setMode("giris"); setMsg(null); setIssues({}); }} />
       <FadeIn key={`${kind}-${mode}`}>
@@ -104,6 +105,6 @@ export default function Login() {
           {kind === "yonetici" ? `Önizleme yönetici hesabı: kullanıcı adı "${DEMO_LOGINS.yonetici.username}", şifre "${DEMO_LOGINS.yonetici.password}". Gerçek sürümde kendi şifrenizi belirlersiniz.` : `Önizleme personel hesabı: telefon ${DEMO_LOGINS.personel.phone}, şifre "${DEMO_LOGINS.personel.password}". Hesabı olmayan personel "Hesap talep edin" ile yöneticiden ister.`}
         </Notice>
       )}
-    </ScrollView>
+    </KScroll>
   );
 }

@@ -1,8 +1,9 @@
 // Yönetici: Belgelerimiz (ruhsat, iş yeri açma belgesi, sigorta poliçesi, sertifika) — herkese açık görünür
+import { KScroll } from "@/components/KScroll";
 import { useCallback, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { Image, Platform, ScrollView, Text, View } from "react-native";
+import { Image, Platform, Text, View } from "react-native";
 import { useConfirm } from "@/components/confirm";
 import { Btn, Card, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
 import { absUrl } from "@/lib/api";
@@ -36,7 +37,7 @@ export default function DocsAdmin() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       {DEMO && <DemoBanner />}
       <Card>
         <H icon="ribbon">Yeni belge ekle</H>
@@ -60,6 +61,6 @@ export default function DocsAdmin() {
           <Btn kind="danger" icon="trash" title="Sil" onPress={async () => { if (await ask("Belge silinsin mi?", d.title, { ok: "Sil", destructive: true })) setDocs(await deleteDocument(d.id)); }} />
         </Card>
       ))}
-    </ScrollView>
+    </KScroll>
   );
 }

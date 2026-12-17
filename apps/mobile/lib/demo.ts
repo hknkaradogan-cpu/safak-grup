@@ -3,7 +3,7 @@
 // Ödemeler burada YALNIZCA SİMÜLE edilir: kart bilgisi istenmez, para hareketi olmaz.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
-  CATALOG, calculateQuote, isValidTrPhone, jobAreas, validateInsurance, type InsuranceInfo, normalizePhone, validateStaffRequest,
+  CATALOG, calculateQuote, isValidTrPhone, jobAreas, quoteStaffHire, validateInsurance, type InsuranceInfo, normalizePhone, validateStaffRequest,
   type PriceLine, type QuoteInput, type StaffRequestInput,
 } from "@safak/pricing";
 import { sha256 } from "./sha256";
@@ -48,7 +48,7 @@ interface State {
   /** tam ön ödeme varsayılanına bir kez geçildi */
   fullPay?: boolean;
   bookings: DemoBooking[];
-  staffRequests: (StaffRequestInput & { id: string; created_at: string; status: string })[];
+  staffRequests: (StaffRequestInput & { id: string; created_at: string; status: string; overtimeHours?: number; estimate?: number | null })[];
   leaves: { id: string; staff_id: string; start_date: string; end_date: string; reason: string | null; status: string }[];
   accounts: Account[];
   session: string | null;
@@ -280,7 +280,10 @@ export async function demoApi(path: string, init: RequestInit = {}): Promise<unk
       const r = body as StaffRequestInput;
       const issues = validateStaffRequest(r);
       if (issues.length) throw new DemoError("Eksik bilgiler var.", 422, Object.fromEntries(issues.map((i) => [i.field, i.message])));
-      s.staffRequests.unshift({ ...r, id: id(), created_at: now(), status: "yeni" }); await save();
+      const shift = r.shift === "manuel" ? "manuel" : "tam_gun";
+      const dailyHours = shift === "tam_gun" ? 8 : r.dailyHours;
+      const est = quoteStaffHire({ positions: r.positions, durationValue: r.durationValue, durationUnit: r.durationUnit, dailyHours }, priceTable(s));
+      s.staffRequests.unshift({ ...r, shift, dailyHours, overtimeHours: est.overtimeHours, estimate: est.missing.length ? null : est.total, materials: (r.materials ?? []).slice(0, 30), id: id(), created_at: now(), status: "yeni" }); await save();
       return { id: s.staffRequests[0].id };
     }
     case "GET /api/admin/prices": return { rows: s.prices, published: s.published };

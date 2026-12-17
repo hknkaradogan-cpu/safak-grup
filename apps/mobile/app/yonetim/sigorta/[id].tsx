@@ -1,7 +1,8 @@
 // Yönetici: personelin sigorta bilgileri ve "SGK girişi yapıldı" işareti. Yalnızca yönetici görür.
+import { KScroll } from "@/components/KScroll";
 import { useCallback, useState } from "react";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Badge, Btn, Card, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
 import { insuranceOf, markSgkDone, type InsuranceView } from "@/lib/data";
 import { useApp } from "@/lib/store";
@@ -25,7 +26,7 @@ export default function InsuranceAdmin() {
     </View>
   );
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <Stack.Screen options={{ title: `Sigorta · ${ad ?? ""}` }} />
       {DEMO && <DemoBanner />}
       {r === null && <Notice kind="info">{ad} henüz sigorta bilgilerini göndermedi. Personel, uygulamada "Sigorta bilgilerim" bölümünden gönderir.</Notice>}
@@ -54,6 +55,6 @@ export default function InsuranceAdmin() {
         </>
       )}
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
-    </ScrollView>
+    </KScroll>
   );
 }

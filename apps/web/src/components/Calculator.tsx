@@ -89,7 +89,7 @@ export function Calculator({ prices, published, zones, initialCategory }: {
 }) {
   const router = useRouter();
   const [cat, setCat] = useState<ServiceCategory>(initialCategory ?? "ev");
-  const [home, setHome] = useState<HomeInput>({ salonCount: 1, kitchenCount: 1, bathroomCount: 1, toiletCount: 1, balconyCount: 1, otherRoomCount: 0, extras: {} });
+  const [home, setHome] = useState<HomeInput>({ materials: "musteri", salonCount: 1, kitchenCount: 1, bathroomCount: 1, toiletCount: 1, balconyCount: 1, otherRoomCount: 0, extras: {} });
   const [hotel, setHotel] = useState<HotelInput>({ rentalPeriod: "gunluk", periodCount: 1, dailyRoomCleaning: true });
   const [cons, setCons] = useState<ConstructionInput>({ type: "kaba" });
   const [resi, setResi] = useState<ResidenceSiteInput>({ staffType: "aylik", periodCount: 1 });
@@ -181,6 +181,9 @@ export function Calculator({ prices, published, zones, initialCategory }: {
                   <YesNo value={home.furnished} onChange={(v) => H("furnished", v)} yes="Eşyalı" no="Boş" />
                 </Field>
               </div>
+              <Field label="Temizlik malzemesi evde var mı?">
+                <Chips options={[{ code: "musteri", label: "Var, evde mevcut" }, { code: "firma", label: `Yok, ekip getirsin${prices["home.materials"] !== undefined ? ` (+${prices["home.materials"].toLocaleString("tr-TR")} TL)` : ""}` }]} value={home.materials ?? "musteri"} onChange={(v) => H("materials", v as "musteri" | "firma")} />
+              </Field>
               <Field label="Evin mevcut temizlik durumu" error={err("condition")}>
                 <Chips options={CONDITIONS} value={home.condition} onChange={(v) => H("condition", v)} />
               </Field>

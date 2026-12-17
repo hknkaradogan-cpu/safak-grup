@@ -79,7 +79,7 @@ test("şema, seed ve roller", async () => {
   await db.query(`update public.profiles set role = 'personel' where id = $1`, [U.staff]);
 
   const prices = await db.query(`select count(*)::int c from public.price_items`);
-  assert.equal(prices.rows[0].c, 83);
+  assert.equal(prices.rows[0].c, 94);
   const pub = await db.query(`select value from public.settings where key = 'pricing_published'`);
   assert.equal(pub.rows[0].value, false, "örnek fiyatlar yayında olmamalı");
 
@@ -100,7 +100,7 @@ test("şema, seed ve roller", async () => {
   // Anonim kullanıcı fiyatları okuyabilir
   await as(db, "anon", null, async () => {
     const r = await db.query(`select count(*)::int c from public.price_items`);
-    assert.equal(r.rows[0].c, 83);
+    assert.equal(r.rows[0].c, 94);
   });
 
   // ------------------------------------------------ Rezervasyon ve müsaitlik
@@ -239,4 +239,9 @@ test("şema, seed ve roller", async () => {
   await as(db, "authenticated", U.admin, () => db.query(`update public.staff_insurance set sgk_status = 'giris_yapildi', sgk_entry_date = current_date, tc_no = '10000000145' where staff_id = $1`, [U.staff]));
   const ins = (await db.query(`select sgk_status, tc_no, sgk_done_by from public.staff_insurance where staff_id = $1`, [U.staff])).rows[0];
   assert.equal(ins.sgk_status, "giris_yapildi"); assert.equal(ins.tc_no, "10000000146"); assert.equal(ins.sgk_done_by, U.admin);
+
+  // Yeni fiyatlar ve personel talebi alanları
+  assert.equal((await db.query(`select count(*)::int n from public.price_items where key like 'staffhire.%' or key = 'home.materials'`)).rows[0].n, 11);
+  await db.query(`insert into public.staff_requests (company_name, contact_name, phone, positions, city, district, start_date, duration_value, duration_unit, daily_hours, shift, materials, materials_note, overtime_hours, estimate)
+    values ('Otel A', 'Ali', '05320001122', '[{"position":"temizlik_personeli","count":2}]', 'İstanbul', 'Şişli', current_date + 7, 5, 'gun', 10, 'manuel', '["Cam temizleyici","Mop ve kova"]', 'Endüstriyel süpürge', 2, 17000)`);
 });

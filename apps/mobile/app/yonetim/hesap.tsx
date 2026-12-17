@@ -1,4 +1,5 @@
 // Yönetici hesabı: kullanıcı adı ve şifreyi değiştirme
+import { KScroll } from "@/components/KScroll";
 import { useState } from "react";
 import { ScrollView } from "react-native";
 import { Btn, Card, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
@@ -23,7 +24,7 @@ export default function AdminAccount() {
     setBusy(false);
   }
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       {DEMO && <DemoBanner />}
       {profile?.mustChange && <Notice kind="warn">Varsayılan şifreyi kullanıyorsunuz. Güvenliğiniz için lütfen değiştirin.</Notice>}
       <Card>
@@ -38,6 +39,6 @@ export default function AdminAccount() {
         <Btn kind="gold" icon="save" title="Kaydet" onPress={save} loading={busy} />
         <Muted>Şifreler cihazda açık metin olarak saklanmaz.</Muted>
       </Card>
-    </ScrollView>
+    </KScroll>
   );
 }

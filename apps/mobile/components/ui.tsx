@@ -1,4 +1,5 @@
 // Ortak arayüz bileşenleri (lacivert / beyaz / altın)
+import { useEnsureVisible } from "./KScroll";
 import { useRef } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from "react-native";
@@ -72,10 +73,11 @@ export function Chips<T extends string>({ options, value, onChange, disabled }: 
 }
 
 export function Field({ label, error, ...p }: TextInputProps & { label: string; error?: string }) {
+  const ensure = useEnsureVisible();
   return (
     <View style={{ gap: 6, marginBottom: 12 }}>
       <Text style={s.label}>{label}</Text>
-      <TextInput placeholderTextColor="#94a0b8" {...p} style={[s.input, p.multiline && { minHeight: 84, textAlignVertical: "top" }, error ? { borderColor: C.err } : null]} />
+      <TextInput placeholderTextColor="#94a0b8" {...p} onFocus={(e) => { p.onFocus?.(e); ensure?.(); }} style={[s.input, p.multiline && { minHeight: 84, textAlignVertical: "top" }, error ? { borderColor: C.err } : null]} />
       {error ? <Text style={s.error}>{error}</Text> : null}
     </View>
   );

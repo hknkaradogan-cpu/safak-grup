@@ -176,3 +176,22 @@ describe("sigorta bilgileri", () => {
     expect(Object.keys(validateInsurance({}))).toContain("tc_no");
   });
 });
+
+import { quoteStaffHire } from "./staff";
+describe("personel kiralama ve malzeme", () => {
+  it("8 saat üstü ek mesai", () => {
+    const p = { "staffhire.day.temizlik_personeli": 1300, "staffhire.overtime": 200, "staffhire.month_days": 26 };
+    const tam = quoteStaffHire({ positions: [{ position: "temizlik_personeli", count: 2 }], durationValue: 5, durationUnit: "gun", dailyHours: 8 }, p);
+    expect(tam.total).toBe(13000); expect(tam.overtimeHours).toBe(0);
+    const on = quoteStaffHire({ positions: [{ position: "temizlik_personeli", count: 2 }], durationValue: 5, durationUnit: "gun", dailyHours: 10 }, p);
+    expect(on.overtimeTotal).toBe(4000); expect(on.total).toBe(17000);
+    expect(quoteStaffHire({ positions: [{ position: "temizlik_personeli", count: 1 }], durationValue: 1, durationUnit: "ay", dailyHours: 8 }, p).total).toBe(33800);
+  });
+  it("evde malzeme yoksa ücret eklenir", () => {
+    const base = { residenceType: "daire", roomType: "1+1", squareMeters: 60, condition: "iyi", level: "standart", hasElevator: true, floor: 1 } as const;
+    const prices = { ...Object.fromEntries(CATALOG.map((c) => [c.key, c.sample])) };
+    const a = calculateQuote({ category: "ev", data: { ...base, materials: "musteri" } }, prices, true).total;
+    const b = calculateQuote({ category: "ev", data: { ...base, materials: "firma" } }, prices, true).total;
+    expect(b - a).toBe(250);
+  });
+});

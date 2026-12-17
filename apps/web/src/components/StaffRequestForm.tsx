@@ -1,10 +1,13 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { STAFF_POSITIONS, validateStaffRequest, type StaffPositionCode, type StaffRequestInput } from "@safak/pricing";
+import { MATERIAL_OPTIONS, STAFF_POSITIONS, validateStaffRequest, type StaffPositionCode, type StaffRequestInput } from "@safak/pricing";
 
 export function StaffRequestForm() {
   const [counts, setCounts] = useState<Partial<Record<StaffPositionCode, number>>>({});
+  const [shift, setShift] = useState<"tam_gun" | "manuel">("tam_gun");
+  const [mats, setMats] = useState<string[]>([]);
+  const [matsNote, setMatsNote] = useState("");
   const [f, setF] = useState({ companyName: "", contactName: "", phone: "", email: "", city: "", district: "", startDate: "", durationValue: 1, durationUnit: "ay" as "gun" | "ay", dailyHours: 8, accommodation: false, meals: false, note: "", kvkkConsent: false });
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [state, setState] = useState<"idle" | "busy" | "ok" | "err">("idle");
@@ -12,6 +15,8 @@ export function StaffRequestForm() {
 
   const payload = (): StaffRequestInput => ({
     ...f,
+    dailyHours: shift === "tam_gun" ? 8 : f.dailyHours,
+    shift, materials: mats, materialsNote: matsNote,
     positions: STAFF_POSITIONS.map((p) => ({ position: p.code, count: counts[p.code] ?? 0 })).filter((p) => p.count > 0),
   });
 
@@ -64,7 +69,11 @@ export function StaffRequestForm() {
         </div>
         <div className="row">
           <div className="field"><label>İş başlangıç tarihi</label><input type="date" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} /><E k="startDate" /></div>
-          <div className="field"><label>Günlük çalışma saati</label><input type="number" min={1} max={16} value={f.dailyHours} onChange={(e) => setF({ ...f, dailyHours: Number(e.target.value) })} /><E k="dailyHours" /></div>
+          <div className="field"><label>Günlük çalışma</label>
+            <select value={shift} onChange={(e) => setShift(e.target.value as "tam_gun" | "manuel")}><option value="tam_gun">Tam gün (8 saat)</option><option value="manuel">Saati ben gireyim</option></select>
+            {shift === "manuel" && <input type="number" min={1} max={16} value={f.dailyHours} onChange={(e) => setF({ ...f, dailyHours: Number(e.target.value) })} aria-label="Günlük çalışma saati" style={{ marginTop: 6 }} />}
+            {shift === "manuel" && f.dailyHours > 8 && <small className="muted">8 saati aşan {f.dailyHours - 8} saat ek mesai ücretiyle hesaplanır.</small>}
+            <E k="dailyHours" /></div>
         </div>
         <div className="row">
           <div className="field"><label>Çalışma süresi</label><input type="number" min={1} value={f.durationValue} onChange={(e) => setF({ ...f, durationValue: Number(e.target.value) })} /><E k="durationValue" /></div>
@@ -72,6 +81,12 @@ export function StaffRequestForm() {
         </div>
         <label className="check"><input type="checkbox" checked={f.accommodation} onChange={(e) => setF({ ...f, accommodation: e.target.checked })} /> Konaklama işletme tarafından sağlanacak</label>
         <label className="check"><input type="checkbox" checked={f.meals} onChange={(e) => setF({ ...f, meals: e.target.checked })} /> Yemek işletme tarafından sağlanacak</label>
+        <fieldset className="field" style={{ border: 0, padding: 0 }}><legend style={{ fontWeight: 700 }}>Malzeme talebi (isteğe bağlı)</legend>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {MATERIAL_OPTIONS.map((m) => <label key={m} className="check" style={{ margin: 0 }}><input type="checkbox" checked={mats.includes(m)} onChange={(e) => setMats(e.target.checked ? [...mats, m] : mats.filter((x) => x !== m))} /> {m}</label>)}
+          </div>
+          <input style={{ marginTop: 8 }} value={matsNote} onChange={(e) => setMatsNote(e.target.value)} placeholder="Listede olmayan malzeme (elle yazın)" aria-label="Listede olmayan malzeme" />
+        </fieldset>
         <div className="field"><label>Özel açıklamalar</label><textarea rows={3} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="Vardiya düzeni, kıyafet, deneyim beklentisi..." /></div>
         <h2 style={{ fontSize: "1.2rem", marginTop: 8 }}>İletişim</h2>
         <div className="row">

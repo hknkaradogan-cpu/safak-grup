@@ -179,7 +179,7 @@ export async function assignStaff(id: string, staffId: string) {
 export async function adminStaffRequests() {
   if (DEMO) return demo.demoStaffRequests();
   const { data } = await supabase.from("staff_requests").select("*").order("created_at", { ascending: false });
-  return (data ?? []).map((r: Record<string, unknown>) => ({ ...r, companyName: r.company_name, contactName: r.contact_name, startDate: r.start_date, durationValue: r.duration_value, durationUnit: r.duration_unit, dailyHours: r.daily_hours })) as unknown as Awaited<ReturnType<typeof demo.demoStaffRequests>>;
+  return (data ?? []).map((r: Record<string, unknown>) => ({ ...r, companyName: r.company_name, contactName: r.contact_name, startDate: r.start_date, durationValue: r.duration_value, durationUnit: r.duration_unit, dailyHours: Number(r.daily_hours), overtimeHours: Number(r.overtime_hours ?? 0), materialsNote: r.materials_note, estimate: r.estimate == null ? null : Number(r.estimate) })) as unknown as Awaited<ReturnType<typeof demo.demoStaffRequests>>;
 }
 export async function setStaffRequestStatus(id: string, status: string) {
   if (DEMO) return demo.demoSetRequestStatus(id, status);

@@ -63,7 +63,7 @@ export default function Fiyat() {
   const { config, configError, setDraft } = useApp();
   const [cat, setCat] = useState<ServiceCategory>("ev");
   const [step, setStep] = useState(1);
-  const [home, setHome] = useState<HomeInput>({ salonCount: 1, bathroomCount: 1, toiletCount: 1, balconyCount: 1, kitchenCount: 1, otherRoomCount: 0, extras: {} });
+  const [home, setHome] = useState<HomeInput>({ materials: "musteri", salonCount: 1, bathroomCount: 1, toiletCount: 1, balconyCount: 1, kitchenCount: 1, otherRoomCount: 0, extras: {} });
   const [other, setOther] = useState<Record<string, unknown>>({});
   const [zone, setZone] = useState<string>();
   const [showErr, setShowErr] = useState(false);
@@ -126,6 +126,8 @@ export default function Fiyat() {
           <Text style={{ fontWeight: "600", marginTop: 8 }}>Ev durumu</Text>
           <Chips options={[{ code: "e", label: "Eşyalı ev" }, { code: "h", label: "Boş ev" }]} value={home.furnished === undefined ? undefined : home.furnished ? "e" : "h"} onChange={(v) => set("furnished", v === "e")} />
           {err("furnished") && <Text style={{ color: C.err }}>{err("furnished")}</Text>}
+          <Text style={{ fontWeight: "600", marginTop: 8 }}>Temizlik malzemesi evde var mı?</Text>
+          <Chips options={[{ code: "musteri", label: "Var, evde mevcut" }, { code: "firma", label: `Yok, ekip getirsin${config?.prices["home.materials"] !== undefined ? ` (+${formatTL(config.prices["home.materials"])})` : ""}` }]} value={home.materials ?? "musteri"} onChange={(v) => set("materials", v)} />
           <Text style={{ fontWeight: "600", marginTop: 8 }}>Mevcut temizlik durumu</Text>
           <Chips options={CONDITIONS} value={home.condition} onChange={(v) => set("condition", v)} />
           {err("condition") && <Text style={{ color: C.err }}>{err("condition")}</Text>}
