@@ -41,6 +41,9 @@ jobs:
           {
             set -ex
             echo "ANDROID_HOME=$ANDROID_HOME"; java -version; node -v
+            # NDK bazen bozuk iner: önceden, 3 denemeyle kur (Gradle'ın kendi indirmesine bırakma)
+            SDKM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1)
+            for i in 1 2 3; do rm -rf "$ANDROID_HOME/ndk/27.1.12297006"; yes | "$SDKM" --install "ndk;27.1.12297006" > /dev/null && [ -f "$ANDROID_HOME/ndk/27.1.12297006/source.properties" ] && break; echo "NDK denemesi $i başarısız"; sleep 15; done
             cd apps/mobile
             # Sürüm kodu her derlemede artar: telefon yeni APK'yı "güncelleme" olarak kurar, silmeye gerek kalmaz
             node -e 'const f="app.json",j=require("./"+f);j.expo.android.versionCode=Number(process.env.EXPO_PUBLIC_BUILD);require("fs").writeFileSync(f,JSON.stringify(j,null,2))'
