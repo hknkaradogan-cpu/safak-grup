@@ -9,7 +9,7 @@ interface Row {
   city: string; district: string; address: string; phone: string; note: string | null; price_lines: { label: string; amount: number }[];
   time_slots: { label: string } | null; profiles: { full_name: string | null } | null;
   booking_assignments: { staff_id: string; profiles: { full_name: string | null } | null }[];
-  booking_photos: { id: number; kind: string; storage_path: string }[];
+  booking_photos: { id: number; kind: string; area: string; storage_path: string }[];
 }
 interface Staff { id: string; full_name: string | null; role: string }
 
@@ -22,7 +22,7 @@ export default function BookingsAdmin() {
   const [photos, setPhotos] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
-    let q = sb.from("bookings").select("*, time_slots(label), profiles!bookings_customer_id_fkey(full_name), booking_assignments(staff_id, profiles(full_name)), booking_photos(id, kind, storage_path)").order("day").limit(200);
+    let q = sb.from("bookings").select("*, time_slots(label), profiles!bookings_customer_id_fkey(full_name), booking_assignments(staff_id, profiles(full_name)), booking_photos(id, kind, area, storage_path)").order("day").limit(200);
     if (filter !== "hepsi") q = q.eq("status", filter);
     const { data, error } = await q;
     if (error) alert(error.message);
@@ -109,7 +109,7 @@ export default function BookingsAdmin() {
                   <figure key={p.id} style={{ margin: 0 }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={photos[p.storage_path]} alt={p.kind === "once" ? "İş öncesi" : "İş sonrası"} style={{ borderRadius: 10 }} />
-                    <figcaption className="muted">{p.kind === "once" ? "Öncesi" : "Sonrası"}</figcaption>
+                    <figcaption className="muted">{p.area} · {p.kind === "once" ? "Öncesi" : "Sonrası"}</figcaption>
                   </figure>
                 ))}
               </div>

@@ -118,3 +118,15 @@ describe("katalog ve personel talebi", () => {
     expect(i.map((x) => x.field)).toEqual(expect.arrayContaining(["phone", "positions", "kvkkConsent"]));
   });
 });
+
+import { jobAreas } from "./areas";
+describe("iş alanları (alan alan fotoğraf)", () => {
+  it("3+1 daire: her oda ayrı alan", () => {
+    const a = jobAreas({ category: "ev", data: { roomType: "3+1", salonCount: 1, bedroomCount: 3, bathroomCount: 2, toiletCount: 1, kitchenCount: 1, balconyCount: 2, windowCount: 8 } });
+    expect(a).toEqual(["Giriş ve koridor", "Salon", "Yatak odası 1", "Yatak odası 2", "Yatak odası 3", "Mutfak", "Banyo 1", "Banyo 2", "Tuvalet", "Balkon 1", "Balkon 2", "Camlar"]);
+  });
+  it("diğer kategoriler en az bir alan", () => {
+    expect(jobAreas({ category: "ozel", data: {} })).toEqual(["Genel alan"]);
+    expect(jobAreas({ category: "rezidans", data: { stairsAndElevator: true } })).toContain("Asansörler");
+  });
+});

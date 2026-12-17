@@ -8,7 +8,7 @@ import { DEMO, supabase } from "./supabase";
 export interface BookingView {
   id: string; code: string; category: string; total: number; price_published: boolean; day: string; status: string; slot_label: string;
   address: string; district: string; city: string; phone: string; note: string | null; price_lines: PriceLine[];
-  events: { status: string; created_at: string }[]; photos: { kind: string; uri: string }[]; assigned: string[];
+  events: { status: string; created_at: string }[]; photos: { kind: string; uri: string; area: string }[]; assigned: string[]; areas: string[]; staff_names?: string[];
   details?: string;
   deposit: number; deposit_percent: number; paid: number; payment_state: string; customer_approved_at: string | null;
   payments: { kind: string; amount: number; at: string }[];
@@ -19,22 +19,22 @@ function detailsOf(input: unknown): string | undefined {
   return typeof d?.roomType === "string" ? `${d.roomType} · ${d.squareMeters ?? "?"} m²` : undefined;
 }
 
-const SEL = "id, code, category, total, price_published, day, status, address, district, city, phone, note, price_lines, input, deposit_amount, deposit_percent, paid_amount, payment_state, customer_approved_at, time_slots(label), booking_events(status, note, created_at), booking_photos(kind, storage_path), booking_assignments(staff_id), payments(kind, amount, created_at)";
+const SEL = "id, code, category, total, price_published, day, status, address, district, city, phone, note, price_lines, input, deposit_amount, deposit_percent, paid_amount, payment_state, customer_approved_at, areas, time_slots(label), booking_events(status, note, created_at), booking_photos(kind, area, storage_path), booking_assignments(staff_id), payments(kind, amount, created_at)";
 
 async function mapReal(rows: Record<string, any>[], withPhotos: boolean): Promise<BookingView[]> { // eslint-disable-line @typescript-eslint/no-explicit-any
   return Promise.all(rows.map(async (r) => {
-    let photos: { kind: string; uri: string }[] = [];
+    let photos: { kind: string; uri: string; area: string }[] = [];
     if (withPhotos && r.booking_photos?.length) {
-      for (const p of r.booking_photos.slice(0, 8)) {
+      for (const p of r.booking_photos.slice(0, 80)) {
         const { data } = await supabase.storage.from("is-fotograflari").createSignedUrl(p.storage_path, 900);
-        if (data) photos.push({ kind: p.kind, uri: data.signedUrl });
+        if (data) photos.push({ kind: p.kind, area: p.area ?? "Genel alan", uri: data.signedUrl });
       }
-    } else photos = (r.booking_photos ?? []).map((p: { kind: string }) => ({ kind: p.kind, uri: "" }));
+    } else photos = (r.booking_photos ?? []).map((p: { kind: string; area?: string }) => ({ kind: p.kind, area: p.area ?? "Genel alan", uri: "" }));
     return {
       id: r.id, code: r.code, category: r.category, total: Number(r.total), price_published: r.price_published, day: r.day, status: r.status,
       slot_label: r.time_slots?.label ?? "", address: r.address, district: r.district, city: r.city, phone: r.phone, note: r.note,
       price_lines: r.price_lines ?? [], events: (r.booking_events ?? []).map((e: { status: string; note: string | null; created_at: string }) => ({ status: e.note ?? e.status, created_at: e.created_at })), photos, assigned: (r.booking_assignments ?? []).map((a: { staff_id: string }) => a.staff_id),
-      details: detailsOf(r.input),
+      details: detailsOf(r.input), areas: Array.isArray(r.areas) ? r.areas : ["Genel alan"],
       deposit: Number(r.deposit_amount ?? 0), deposit_percent: Number(r.deposit_percent ?? 0), paid: Number(r.paid_amount ?? 0), payment_state: r.payment_state ?? "kapora_bekliyor",
       customer_approved_at: r.customer_approved_at ?? null, payments: (r.payments ?? []).map((p: { kind: string; amount: number; created_at: string }) => ({ kind: p.kind, amount: Number(p.amount), at: p.created_at })),
     };
@@ -62,9 +62,18 @@ export async function getBooking(id: string, userId: string): Promise<BookingVie
  * Ödeme. Önizlemede simüledir (para hareketi yok).
  * Gerçek sürümde web API ödeme sağlayıcısının güvenli ödeme sayfasının adresini döndürür; kart bilgisi uygulamaya hiç girmez.
  */
-export async function payBooking(id: string, kind: "kapora" | "kalan"): Promise<{ redirectUrl?: string }> {
-  if (DEMO) { await demo.demoPay(id, kind); return {}; }
-  return api<{ redirectUrl?: string }>("/api/payments", { method: "POST", body: JSON.stringify({ bookingId: id, kind }) });
+export async function payBooking(id: string, kind: "kapora" | "kalan", method: demo.PayMethod = "kart"): Promise<{ redirectUrl?: string }> {
+  if (DEMO) { await demo.demoPay(id, kind, method); return {}; }
+  return api<{ redirectUrl?: string }>("/api/payments", { method: "POST", body: JSON.stringify({ bookingId: id, kind, method }) });
+}
+/** Cüzdan: gerçek sürümde bakiye lisanslı ödeme kuruluşunda tutulur (sunucu üzerinden okunur) */
+export async function getWallet(): Promise<{ balance: number; tx: { kind: string; amount: number; at: string; note: string }[]; enabled: boolean }> {
+  if (DEMO) return { ...(await demo.demoWallet()), enabled: true };
+  try { return { ...(await api<{ balance: number; tx: [] }>("/api/wallet")), enabled: true }; } catch { return { balance: 0, tx: [], enabled: false }; }
+}
+export async function topUpWallet(amount: number): Promise<{ redirectUrl?: string; balance?: number }> {
+  if (DEMO) return { balance: await demo.demoTopUp(amount) };
+  return api<{ redirectUrl?: string }>("/api/wallet", { method: "POST", body: JSON.stringify({ amount }) });
 }
 /** Müşteri işin fotoğraflarını görüp onaylar; ödeme bu onaydan sonra hizmet verene geçer */
 export async function approveCompletion(id: string) {
@@ -86,13 +95,13 @@ export async function staffSetStatus(id: string, status: "basladi" | "tamamlandi
   const { error } = await supabase.rpc("staff_set_status", { p_booking: id, p_status: status });
   if (error) throw new Error(error.message);
 }
-export async function addJobPhoto(id: string, userId: string, kind: "once" | "sonra", asset: { uri: string; mimeType?: string | null }) {
-  if (DEMO) return demo.demoAddPhoto(id, kind, asset.uri);
+export async function addJobPhoto(id: string, userId: string, area: string, kind: "once" | "sonra", asset: { uri: string; mimeType?: string | null }) {
+  if (DEMO) return demo.demoAddPhoto(id, area, kind, asset.uri);
   const body = await (await fetch(asset.uri)).arrayBuffer();
   const path = `${id}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
   const up = await supabase.storage.from("is-fotograflari").upload(path, body, { contentType: asset.mimeType ?? "image/jpeg" });
   if (up.error) throw new Error(up.error.message);
-  const { error } = await supabase.from("booking_photos").insert({ booking_id: id, staff_id: userId, kind, storage_path: path });
+  const { error } = await supabase.from("booking_photos").insert({ booking_id: id, staff_id: userId, kind, area, storage_path: path });
   if (error) throw new Error(error.message);
 }
 export async function requestLeave(start: string, end: string, reason: string | null) {
@@ -109,11 +118,21 @@ export async function myLeaves(userId: string) {
 // ------------------------------------------------------------------ yönetici
 export async function adminBookings(status: string): Promise<BookingView[]> {
   if (DEMO) return (await demo.demoBookings()).filter((b) => status === "hepsi" || b.status === status).map(fromDemo);
-  let q = supabase.from("bookings").select(SEL).order("day").limit(200);
+  // Ödemesi yapılmamış kayıt henüz randevu değildir
+  let q = supabase.from("bookings").select(SEL).neq("payment_state", "kapora_bekliyor").order("day").limit(200);
   if (status !== "hepsi") q = q.eq("status", status);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
   return mapReal(data ?? [], false);
+}
+/** Yönetici "İşler": yapılan işler, personel, ödeme durumu ve alan alan bütün fotoğraflar */
+export async function adminJobs(): Promise<BookingView[]> {
+  if (DEMO) return (await demo.demoBookings()).filter((b) => ["onaylandi", "basladi", "tamamlandi"].includes(b.status)).map(fromDemo).sort((a, b) => b.day.localeCompare(a.day));
+  const { data, error } = await supabase.from("bookings").select(`${SEL}, booking_assignments(staff_id, profiles(full_name))`).in("status", ["onaylandi", "basladi", "tamamlandi"]).order("day", { ascending: false }).limit(60);
+  if (error) throw new Error(error.message);
+  const rows = data ?? [];
+  const views = await mapReal(rows, true);
+  return views.map((v, i) => ({ ...v, staff_names: ((rows[i] as Record<string, any>).booking_assignments ?? []).map((a: { profiles?: { full_name?: string } }) => a.profiles?.full_name ?? "") })); // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 export async function approveBooking(id: string, staffId?: string) {
   if (DEMO) return demo.demoApprove(id, staffId);
@@ -183,4 +202,20 @@ export async function setDepositPercent(p: number) {
   const { error } = await supabase.from("settings").upsert({ key: "deposit_percent", value: v, is_public: true });
   if (error) throw new Error(error.message);
   return v;
+}
+
+// ------------------------------------------------------------------ belgelerimiz (ruhsat, sertifika)
+export interface SiteDocument { id: string; title: string; url: string; kind: "image" | "pdf" }
+export async function listDocuments(): Promise<SiteDocument[]> {
+  return (await api<{ documents: SiteDocument[] }>("/api/documents")).documents ?? [];
+}
+export async function uploadDocument(title: string, asset: { uri: string; mimeType?: string | null; fileName?: string | null }): Promise<SiteDocument[]> {
+  const fd = new FormData();
+  fd.append("title", title);
+  if (DEMO) fd.append("uri", asset.uri);
+  else fd.append("file", { uri: asset.uri, name: asset.fileName ?? "belge.jpg", type: asset.mimeType ?? "image/jpeg" } as unknown as Blob);
+  return (await api<{ documents: SiteDocument[] }>("/api/admin/documents", { method: "POST", body: fd })).documents;
+}
+export async function deleteDocument(id: string): Promise<SiteDocument[]> {
+  return (await api<{ documents: SiteDocument[] }>(`/api/admin/documents?id=${encodeURIComponent(id)}`, { method: "DELETE" })).documents;
 }

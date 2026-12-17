@@ -19,11 +19,13 @@ export default function AdminHome() {
   if (profile?.role !== "yonetici") return <View style={{ padding: 16 }}><Notice kind="err">Bu bölüm yalnızca yönetici hesabı içindir.</Notice><Btn icon="log-in" title="Yönetici girişi" onPress={() => router.replace({ pathname: "/giris", params: { tur: "yonetici" } })} /></View>;
   const ITEMS = [
     { href: "/yonetim/rezervasyonlar", icon: "calendar", title: "Rezervasyonlar", sub: "Onayla, kesin fiyat gir, personel ata", badge: counts.pending },
-    { href: "/yonetim/odemeler", icon: "wallet", title: "Ödemeler", sub: "Kapora, güvencede bekleyen, aktarılan" },
+    { href: "/yonetim/isler", icon: "construct", title: "İşler", sub: "Yapılan işler, personel ve alan alan fotoğraflar" },
+    { href: "/yonetim/odemeler", icon: "wallet", title: "Ödemeler", sub: "Güvencede bekleyen, firmaya aktarılan" },
     { href: "/yonetim/personeller", icon: "id-card", title: "Personeller", sub: "Kayıt onayı, izinler", badge: counts.staff },
     { href: "/yonetim/talepler", icon: "people", title: "Personel talepleri", sub: "İşletmelerden gelen talepler", badge: counts.requests },
     { href: "/yonetim/fiyatlar", icon: "pricetags", title: "Fiyatları düzenle", sub: "Tüm fiyatları kendiniz yazın, kaydedin" },
     { href: "/yonetim/fotograflar", icon: "images", title: "Fotoğraflar", sub: "Ana sayfa, hizmetler ve galeri" },
+    { href: "/yonetim/belgeler", icon: "ribbon", title: "Belgelerimiz", sub: "Ruhsat, sertifika, sigorta (herkese açık)" },
     { href: "/yonetim/bilgiler", icon: "call", title: "İletişim ve uygulama", sub: "Site adı, telefonlar, e-postalar, mağaza linkleri" },
     { href: "/yonetim/hesap", icon: "key", title: "Hesabım", sub: "Kullanıcı adı ve şifre" },
   ] as const;

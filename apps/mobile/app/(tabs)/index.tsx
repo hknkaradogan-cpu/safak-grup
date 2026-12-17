@@ -65,6 +65,7 @@ export default function Home() {
           <FadeIn delay={270}><Big icon="grid" title="Hizmetlerimiz" onPress={() => router.push("/hizmetler")} /></FadeIn>
           <FadeIn delay={340}><Big icon="calendar" title="Randevu Oluştur" onPress={() => router.push("/fiyat")} /></FadeIn>
           <FadeIn delay={410}><Big icon="people" title="Personel Talebi" onPress={() => router.push("/personel-talebi")} /></FadeIn>
+          <FadeIn delay={450}><Big icon="ribbon" title="Belgelerimiz" sub="Ruhsat · Sertifika · Referans" onPress={() => router.push("/belgeler")} /></FadeIn>
           {profile?.role === "yonetici" && <FadeIn delay={480}><Big icon="settings" title="Yönetim" sub="Fiyat · Fotoğraf · Rezervasyon" onPress={() => router.push("/yonetim")} /></FadeIn>}
           {isStaff && <FadeIn delay={520}><Big icon="briefcase" title="Görevlerim" sub="Personel paneli" onPress={() => router.push("/personel")} /></FadeIn>}
         </View>

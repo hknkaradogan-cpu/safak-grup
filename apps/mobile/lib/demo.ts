@@ -3,7 +3,7 @@
 // Ödemeler burada YALNIZCA SİMÜLE edilir: kart bilgisi istenmez, para hareketi olmaz.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
-  CATALOG, calculateQuote, isValidTrPhone, normalizePhone, validateStaffRequest,
+  CATALOG, calculateQuote, isValidTrPhone, jobAreas, normalizePhone, validateStaffRequest,
   type PriceLine, type QuoteInput, type StaffRequestInput,
 } from "@safak/pricing";
 import { sha256 } from "./sha256";
@@ -16,12 +16,16 @@ export interface Account {
   /** Varsayılan şifreyle oluşturulan hesap: ilk girişte değiştirilmesi istenir */
   mustChange?: boolean;
   city?: string; district?: string; address?: string;
+  /** Uygulama içi bakiye (önizleme: simüle) */
+  wallet?: number;
 }
-export interface Payment { kind: "kapora" | "kalan" | "aktarim" | "iade"; amount: number; at: string }
+export type PayMethod = "kart" | "cuzdan";
+export interface Payment { kind: "kapora" | "kalan" | "aktarim" | "iade" | "yukleme"; amount: number; at: string; method?: PayMethod }
+export interface DemoDocument { id: string; title: string; url: string; kind: "image" | "pdf"; created_at: string }
 export interface DemoBooking {
   id: string; code: string; customer_id: string; category: string; input: QuoteInput; price_lines: PriceLine[]; total: number; price_published: boolean;
   day: string; slot_id: number; slot_label: string; city: string; district: string; address: string; phone: string; note: string | null;
-  status: string; created_at: string; events: { status: string; created_at: string }[]; photos: { kind: string; uri: string }[]; assigned: string[];
+  status: string; created_at: string; events: { status: string; created_at: string }[]; photos: { kind: string; uri: string; area: string }[]; assigned: string[]; areas: string[];
   deposit_percent: number; deposit: number; paid: number; payment_state: PaymentState; payments: Payment[]; customer_approved_at: string | null;
 }
 interface State {
@@ -31,6 +35,11 @@ interface State {
   depositPercent: number;
   company: { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string; playStoreUrl: string; appStoreUrl: string; minAppVersion: string; latestAppVersion: string };
   images: { id: string; slot: string; url: string }[];
+  documents: DemoDocument[];
+  /** cüzdan hareketleri */
+  walletTx: { account: string; kind: string; amount: number; at: string; note: string }[];
+  /** tam ön ödeme varsayılanına bir kez geçildi */
+  fullPay?: boolean;
   bookings: DemoBooking[];
   staffRequests: (StaffRequestInput & { id: string; created_at: string; status: string })[];
   leaves: { id: string; staff_id: string; start_date: string; end_date: string; reason: string | null; status: string }[];
@@ -39,6 +48,8 @@ interface State {
 }
 
 const KEY = "safak.onizleme.v2";
+/** Ödenmemiş kaydın saati tutma süresi */
+export const HOLD_MS = 30 * 60 * 1000;
 const SLOTS = [{ id: 1, label: "08:00 – 12:00", capacity: 2 }, { id: 2, label: "12:00 – 16:00", capacity: 2 }, { id: 3, label: "16:00 – 20:00", capacity: 1 }];
 /** Önizleme için hazır hesaplar (ekranda gösterilir) */
 export const DEMO_LOGINS = { yonetici: { username: "yonetici", password: "1234" }, personel: { phone: "05320000001", password: "1234" } };
@@ -50,7 +61,10 @@ function fresh(): State {
     v: 2,
     prices: CATALOG.map((c, i) => ({ key: c.key, grp: c.group, label: c.label, unit: c.unit, amount: c.sample, sort: i })),
     published: false,
-    depositPercent: 50,
+    depositPercent: 100,
+    fullPay: true,
+    documents: [],
+    walletTx: [],
     company: { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "", playStoreUrl: "", appStoreUrl: "", minAppVersion: "1.0.0", latestAppVersion: "1.0.0" },
     images: [],
     bookings: [],
@@ -73,6 +87,16 @@ async function st(fresh_ = false): Promise<State> {
     const f = fresh();
     state = raw ? { ...f, ...JSON.parse(raw) } : f;
     state!.company = { ...f.company, ...state!.company };
+    // Eski kayıtları yeni yapıya taşı
+    if (!state!.fullPay) { state!.depositPercent = 100; state!.fullPay = true; }
+    for (const b of state!.bookings) {
+      b.areas ??= jobAreas(b.input);
+      for (const p of b.photos) p.area ??= "Genel alan";
+      // Ödemesi 30 dk içinde yapılmayan kayıt randevu olmaz, saat serbest kalır
+      if (b.status === "beklemede" && b.payment_state === "kapora_bekliyor" && Date.now() - Date.parse(b.created_at) > HOLD_MS) {
+        b.status = "iptal"; b.events.push({ status: "odeme_suresi_doldu", created_at: new Date().toISOString() });
+      }
+    }
   } catch {
     state = fresh();
   }
@@ -198,7 +222,7 @@ export async function demoApi(path: string, init: RequestInit = {}): Promise<unk
       return {
         day,
         slots: SLOTS.map((sl) => {
-          const booked = s.bookings.filter((b) => b.day === day && b.slot_id === sl.id && b.status !== "iptal").length;
+          const booked = s.bookings.filter((b) => b.day === day && b.slot_id === sl.id && holds(b)).length;
           return { slot_id: sl.id, label: sl.label, capacity: sl.capacity, booked, available: day > todayStr() && dow !== 0 && booked < sl.capacity };
         }),
       };
@@ -209,14 +233,14 @@ export async function demoApi(path: string, init: RequestInit = {}): Promise<unk
       const b = body as { quote: QuoteInput; day: string; slotId: number; city: string; district: string; address: string; phone: string; note?: string; kvkkConsent: boolean };
       if (!isValidTrPhone(b.phone ?? "")) throw new DemoError("Eksik bilgiler var.", 422, { phone: "Geçerli bir cep telefonu girin." });
       const slot = SLOTS.find((x) => x.id === b.slotId);
-      const taken = s.bookings.filter((x) => x.day === b.day && x.slot_id === b.slotId && x.status !== "iptal").length;
+      const taken = s.bookings.filter((x) => x.day === b.day && x.slot_id === b.slotId && holds(x)).length;
       if (!slot || taken >= slot.capacity) throw new DemoError("Seçtiğiniz saat az önce doldu. Lütfen başka bir saat seçin.", 409);
       const q = calculateQuote(b.quote, priceTable(s), s.published);
       const deposit = Math.round((q.total * s.depositPercent) / 100);
       const booking: DemoBooking = {
         id: id(), code: Math.random().toString(36).slice(2, 10).toUpperCase(), customer_id: u.id, category: b.quote.category, input: b.quote, price_lines: q.lines, total: q.total, price_published: s.published,
         day: b.day, slot_id: b.slotId, slot_label: slot.label, city: b.city, district: b.district, address: b.address, phone: normalizePhone(b.phone), note: b.note || null,
-        status: "beklemede", created_at: now(), events: [{ status: "beklemede", created_at: now() }], photos: [], assigned: [],
+        status: "beklemede", created_at: now(), events: [{ status: "odeme_bekleniyor", created_at: now() }], photos: [], assigned: [], areas: jobAreas(b.quote),
         deposit_percent: s.depositPercent, deposit, paid: 0, payment_state: deposit > 0 ? "kapora_bekliyor" : "kapora_odendi", payments: [], customer_approved_at: null,
       };
       s.bookings.unshift(booking); await save();
@@ -257,6 +281,17 @@ export async function demoApi(path: string, init: RequestInit = {}): Promise<unk
       s.images.push({ id: id(), slot, url: uri }); await save();
       return { images: s.images };
     }
+    case "GET /api/documents": return { documents: s.documents };
+    case "POST /api/admin/documents": {
+      const fd = init.body as FormData;
+      const title = String(fd.get("title") ?? "").trim().slice(0, 120);
+      if (title.length < 3) throw new DemoError("Belgeye bir başlık verin (ör. İş Yeri Açma ve Çalışma Ruhsatı).", 422);
+      const uri = await persistUri(String(fd.get("uri") ?? ""));
+      if (!uri) throw new DemoError("Belge fotoğrafı seçin.", 422);
+      s.documents.push({ id: id(), title, url: uri, kind: "image", created_at: now() }); await save();
+      return { documents: s.documents };
+    }
+    case "DELETE /api/admin/documents": s.documents = s.documents.filter((d) => d.id !== url.searchParams.get("id")); await save(); return { documents: s.documents };
     case "DELETE /api/admin/images": s.images = s.images.filter((i) => i.id !== url.searchParams.get("id")); await save(); return { images: s.images };
   }
   throw new DemoError(`Önizlemede desteklenmiyor: ${method} ${url.pathname}`, 404);
@@ -271,7 +306,8 @@ export const IMAGE_SLOTS = [
 ];
 
 // ------------------------------------------------------------- rezervasyon ve ödeme işlemleri
-export async function demoBookings() { return (await st()).bookings; }
+/** Yönetici listesi: ödemesi yapılmamış kayıt henüz randevu değildir, görünmez */
+export async function demoBookings() { const s = await st(); return s.bookings.filter((b) => b.payment_state !== "kapora_bekliyor").map((b) => ({ ...b, staff_names: b.assigned.map((a) => s.accounts.find((x) => x.id === a)?.full_name ?? "") })); }
 export async function demoMyBookings() { const u = await me(); return (await st()).bookings.filter((b) => b.customer_id === u.id); }
 export async function demoStaffRequests() { return (await st()).staffRequests; }
 export async function demoMyLeaves() { const u = await me(); return (await st()).leaves.filter((l) => l.staff_id === u.id); }
@@ -280,6 +316,8 @@ export async function demoSetLeave(lid: string, status: string) { const s = awai
 export async function demoGetDeposit() { return (await st()).depositPercent; }
 export async function demoSetDeposit(p: number) { const s = await st(); s.depositPercent = Math.max(0, Math.min(100, Math.round(p))); await save(); return s.depositPercent; }
 
+/** Saati tutan kayıt: iptal değil ve (ödenmiş ya da 30 dk dolmamış) */
+function holds(b: DemoBooking) { return b.status !== "iptal" && !(b.payment_state === "kapora_bekliyor" && Date.now() - Date.parse(b.created_at) > HOLD_MS); }
 function find(s: State, bid: string) { const b = s.bookings.find((x) => x.id === bid); if (!b) throw new DemoError("Kayıt bulunamadı", 404); return b; }
 function event(b: DemoBooking, status: string) { b.events.push({ status, created_at: now() }); }
 
@@ -290,12 +328,21 @@ async function setStatus(bid: string, status: string) {
 export async function demoCancel(bid: string) {
   const s = await st(); const b = find(s, bid);
   if (!["beklemede", "onaylandi"].includes(b.status)) throw new DemoError("Bu aşamada iptal edilemez.");
-  if (b.paid > 0) { b.payment_state = "iade"; b.payments.push({ kind: "iade", amount: b.paid, at: now() }); }
+  if (b.paid > 0) {
+    // İade, ödemenin yapıldığı yere döner (kart → karta, cüzdan → cüzdana)
+    b.payment_state = "iade";
+    const viaWallet = b.payments.filter((p) => p.method === "cuzdan" && (p.kind === "kapora" || p.kind === "kalan")).reduce((t, p) => t + p.amount, 0);
+    b.payments.push({ kind: "iade", amount: b.paid, at: now() });
+    if (viaWallet > 0) {
+      const a = s.accounts.find((x) => x.id === b.customer_id);
+      if (a) { a.wallet = (a.wallet ?? 0) + viaWallet; s.walletTx.unshift({ account: a.id, kind: "iade", amount: viaWallet, at: now(), note: `#${b.code} iadesi` }); }
+    }
+  }
   await setStatus(bid, "iptal");
 }
 export async function demoApprove(bid: string, staffId?: string) {
   const s = await st(); const b = find(s, bid);
-  if (b.payment_state === "kapora_bekliyor") throw new DemoError("Kapora ödenmeden randevu onaylanamaz.");
+  if (b.payment_state === "kapora_bekliyor") throw new DemoError("Ödeme yapılmadan randevu onaylanamaz.");
   const staff = staffId ?? s.accounts.find((a) => a.role === "personel" && a.approved)?.id;
   if (!staff) throw new DemoError("Onaylı personel yok. Önce Personeller bölümünden personel onaylayın.");
   if (!b.assigned.includes(staff)) b.assigned.push(staff);
@@ -315,12 +362,15 @@ export async function demoStaffStatus(bid: string, status: "basladi" | "tamamlan
   if (status === "basladi" && b.status !== "onaylandi") throw new DemoError("İş önce onaylanmalı.");
   if (status === "tamamlandi") {
     if (b.status !== "basladi") throw new DemoError("İş başlamadan tamamlanamaz.");
-    if (!b.photos.some((p) => p.kind === "sonra")) throw new DemoError("İşi tamamlamak için en az bir 'Sonrası' fotoğrafı yükleyin. Müşteri bu fotoğrafları görüp onaylayacak.");
+    const missing = b.areas.filter((a) => !b.photos.some((p) => p.kind === "sonra" && p.area === a));
+    if (missing.length) throw new DemoError(`Her alanın "Sonrası" fotoğrafını yükleyin. Eksik: ${missing.join(", ")}`);
   }
   await setStatus(bid, status);
 }
-export async function demoAddPhoto(bid: string, kind: "once" | "sonra", uri: string) {
-  const s = await st(); find(s, bid).photos.push({ kind, uri: await persistUri(uri) }); await save();
+export async function demoAddPhoto(bid: string, area: string, kind: "once" | "sonra", uri: string) {
+  const s = await st(); const b = find(s, bid);
+  if (!b.areas.includes(area)) throw new DemoError("Bu alan bu işte yok.");
+  b.photos.push({ kind, area, uri: await persistUri(uri) }); await save();
 }
 export async function demoLeave(start: string, end: string, reason: string | null) {
   const u = await me(); const s = await st(); s.leaves.unshift({ id: id(), staff_id: u.id, start_date: start, end_date: end, reason, status: "beklemede" }); await save();
@@ -330,16 +380,25 @@ export async function demoSetRequestStatus(rid: string, status: string) {
 }
 
 /** Önizleme ödemesi: gerçek para hareketi YOK. Gerçek sürümde ödeme sağlayıcısının güvenli sayfası açılır. */
-export async function demoPay(bid: string, kind: "kapora" | "kalan") {
+export async function demoPay(bid: string, kind: "kapora" | "kalan", method: PayMethod = "kart") {
   const u = await me(); const s = await st(); const b = find(s, bid);
   if (b.customer_id !== u.id) throw new DemoError("Bu randevu size ait değil.", 403);
+  if (b.status === "iptal") throw new DemoError("Bu kaydın ödeme süresi doldu veya iptal edildi. Lütfen yeniden randevu alın.");
+  const due = kind === "kapora" ? b.deposit : Math.max(0, b.total - b.paid);
+  if (kind === "kalan" && !b.customer_approved_at) throw new DemoError("Önce işi ve fotoğrafları onaylayın.");
+  if (method === "cuzdan") {
+    if ((u.wallet ?? 0) < due) throw new DemoError(`Cüzdan bakiyeniz yetersiz. Gereken: ${due} TL, bakiye: ${u.wallet ?? 0} TL. Önce bakiye yükleyin veya kartla ödeyin.`);
+    u.wallet = (u.wallet ?? 0) - due;
+    s.walletTx.unshift({ account: u.id, kind: "odeme", amount: -due, at: now(), note: `#${b.code} ödemesi` });
+  }
   if (kind === "kapora") {
     if (b.payment_state !== "kapora_bekliyor") throw new DemoError("Kapora zaten ödendi.");
-    b.paid += b.deposit; b.payments.push({ kind: "kapora", amount: b.deposit, at: now() }); b.payment_state = "kapora_odendi"; event(b, "kapora_odendi");
+    b.paid += b.deposit; b.payments.push({ kind: "kapora", amount: b.deposit, at: now(), method }); b.payment_state = "kapora_odendi";
+    event(b, "kapora_odendi"); event(b, "beklemede");
   } else {
     if (!b.customer_approved_at) throw new DemoError("Önce işi ve fotoğrafları onaylayın.");
     const rest = Math.max(0, b.total - b.paid);
-    b.paid += rest; b.payments.push({ kind: "kalan", amount: rest, at: now() }); event(b, "odeme_tamamlandi");
+    b.paid += rest; b.payments.push({ kind: "kalan", amount: rest, at: now(), method }); event(b, "odeme_tamamlandi");
     // Her iki taraf tamamladı + fotoğraf onaylandı → para hizmet verene geçer
     b.payment_state = "aktarildi"; b.payments.push({ kind: "aktarim", amount: b.paid, at: now() }); event(b, "aktarildi");
   }
@@ -364,4 +423,20 @@ export async function demoPaymentSummary() {
     waitingRest: live.filter((b) => b.payment_state !== "aktarildi").reduce((t, b) => t + (b.total - b.paid), 0),
     refunds: s.bookings.filter((b) => b.payment_state === "iade").reduce((t, b) => t + b.paid, 0),
   };
+}
+
+// ------------------------------------------------------------- uygulama içi cüzdan (önizleme)
+/** Bakiye ve hareketler. Gerçek sürümde cüzdanı lisanslı ödeme kuruluşu tutar; firma müşteri parasını kendi hesabında tutmaz. */
+export async function demoWallet() {
+  const u = await me(); const s = await st();
+  return { balance: u.wallet ?? 0, tx: s.walletTx.filter((t) => t.account === u.id).slice(0, 30) };
+}
+/** Önizleme: bakiye yükleme simülasyonu (kart bilgisi alınmaz, para hareketi yok) */
+export async function demoTopUp(amount: number) {
+  const u = await me(); const s = await st();
+  const a = Math.round(amount);
+  if (!(a >= 50 && a <= 50000)) throw new DemoError("50 TL ile 50.000 TL arasında bir tutar girin.");
+  u.wallet = (u.wallet ?? 0) + a;
+  s.walletTx.unshift({ account: u.id, kind: "yukleme", amount: a, at: now(), note: "Bakiye yükleme (önizleme)" });
+  await save(); return u.wallet;
 }

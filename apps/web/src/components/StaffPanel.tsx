@@ -7,7 +7,7 @@ interface Task {
   booking_id: string;
   bookings: {
     id: string; code: string; category: string; day: string; status: string; address: string; district: string; city: string; phone: string; note: string | null;
-    input: { data?: Record<string, unknown> }; time_slots: { label: string } | null; booking_photos: { kind: string }[];
+    input: { data?: Record<string, unknown> }; time_slots: { label: string } | null; booking_photos: { kind: string; area: string }[]; areas: string[];
   } | null;
 }
 
@@ -24,7 +24,7 @@ export function StaffPanel({ userId }: { userId: string }) {
 
   const load = useCallback(async () => {
     const [{ data }, { data: l }] = await Promise.all([
-      sb.from("booking_assignments").select("booking_id, bookings(id, code, category, day, status, address, district, city, phone, note, input, time_slots(label), booking_photos(kind))").eq("staff_id", userId),
+      sb.from("booking_assignments").select("booking_id, bookings(id, code, category, day, status, address, district, city, phone, note, input, areas, time_slots(label), booking_photos(kind, area))").eq("staff_id", userId),
       sb.from("leave_requests").select("id, start_date, end_date, status").eq("staff_id", userId).order("created_at", { ascending: false }),
     ]);
     setTasks(((data as unknown as Task[]) ?? []).filter((t) => t.bookings).sort((a, b) => a.bookings!.day.localeCompare(b.bookings!.day)));
@@ -41,14 +41,14 @@ export function StaffPanel({ userId }: { userId: string }) {
     load();
   }
 
-  async function upload(id: string, kind: "once" | "sonra", files: FileList | null) {
+  async function upload(id: string, area: string, kind: "once" | "sonra", files: FileList | null) {
     if (!files?.length) return;
     setBusy(id);
     for (const file of Array.from(files).slice(0, 10)) {
       const path = `${id}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${file.name.split(".").pop() ?? "jpg"}`;
       const up = await sb.storage.from("is-fotograflari").upload(path, file, { contentType: file.type });
       if (up.error) { alert(up.error.message); break; }
-      await sb.from("booking_photos").insert({ booking_id: id, staff_id: userId, kind, storage_path: path });
+      await sb.from("booking_photos").insert({ booking_id: id, staff_id: userId, kind, area, storage_path: path });
     }
     setBusy(undefined);
     load();
@@ -119,9 +119,20 @@ export function StaffPanel({ userId }: { userId: string }) {
                   {b!.status === "beklemede" && <span className="muted">Yönetici onayı bekleniyor</span>}
                 </div>
                 {(b!.status === "onaylandi" || b!.status === "basladi" || b!.status === "tamamlandi") && (
-                  <div className="row">
-                    <label className="btn btn-outline btn-sm">📷 Öncesi ({before})<input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => upload(b!.id, "once", e.target.files)} /></label>
-                    <label className="btn btn-outline btn-sm">📷 Sonrası ({after})<input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => upload(b!.id, "sonra", e.target.files)} /></label>
+                  <div style={{ display: "grid", gap: 6 }}>
+                    <b style={{ fontSize: "0.9rem" }}>Alan alan fotoğraf ({(b!.areas ?? []).filter((a) => b!.booking_photos.some((p) => p.area === a && p.kind === "sonra")).length}/{(b!.areas ?? []).length} tamam)</b>
+                    {(b!.areas ?? ["Genel alan"]).map((a) => {
+                      const c = (k: string) => b!.booking_photos.filter((p) => p.area === a && p.kind === k).length;
+                      return (
+                        <div key={a} className="stepper-row" style={{ padding: "6px 0" }}>
+                          <span>{c("sonra") ? "✅" : "⬜"} {a}</span>
+                          <span style={{ display: "flex", gap: 6 }}>
+                            <label className="btn btn-outline btn-sm">Öncesi ({c("once")})<input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => upload(b!.id, a, "once", e.target.files)} /></label>
+                            <label className="btn btn-outline btn-sm">Sonrası ({c("sonra")})<input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => upload(b!.id, a, "sonra", e.target.files)} /></label>
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </article>

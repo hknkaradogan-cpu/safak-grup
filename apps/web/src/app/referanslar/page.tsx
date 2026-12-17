@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHead } from "@/components/PageHead";
 import { isConfigured, supabaseServer } from "@/lib/supabase/server";
 import { loadImages } from "@/lib/pricing-server";
+import { readDocuments } from "@/lib/admin-store";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Referanslarımız ve Müşteri Yorumları – Şafak Grup", description: "Şafak Grup Temizlik müşterilerinin gerçek değerlendirmeleri.", alternates: { canonical: "/referanslar" } };
@@ -14,11 +15,32 @@ export default async function References() {
     reviews = data ?? [];
   }
   const gallery = (await loadImages()).filter((i) => i.slot === "galeri");
+  const docs = await readDocuments().catch(() => []);
   return (
     <>
-      <PageHead title="Referanslarımız" lead="Yalnızca hizmet almış müşterilerimizin onaylanmış yorumları yayınlanır." crumbs={[{ href: "/referanslar", label: "Referanslar" }]} />
+      <PageHead title="Referanslarımız ve Belgelerimiz" lead="Resmi belgelerimiz, çalışmalarımız ve gerçek müşteri yorumları." crumbs={[{ href: "/referanslar", label: "Referanslar" }]} />
       <section className="section">
         <div className="container">
+          {docs.length > 0 && (
+            <>
+              <h2>Belgelerimiz</h2>
+              <p className="muted">Evinizi ve işletmenizi güvenle teslim edebilmeniz için resmi belgelerimiz.</p>
+              <div className="grid grid-3" style={{ marginBottom: 40 }}>
+                {docs.map((d) => (
+                  <a key={d.id} href={d.url} target="_blank" rel="noreferrer" className="card doc-card">
+                    {d.kind === "image" ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={d.url} alt={d.title} loading="lazy" />
+                    ) : (
+                      <span className="doc-pdf">PDF</span>
+                    )}
+                    <b>✔ {d.title}</b>
+                  </a>
+                ))}
+              </div>
+            </>
+          )}
+          <h2>Müşteri yorumları</h2>
           {reviews.length === 0 ? (
             <div className="card center"><p className="muted" style={{ margin: 0 }}>Henüz yayınlanmış müşteri yorumu yok. İlk yorumlar hizmetlerimiz tamamlandıkça burada yer alacak.</p></div>
           ) : (

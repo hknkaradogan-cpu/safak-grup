@@ -13,6 +13,7 @@ const LINKS = [
   ["/yonetim/personel-talepleri", "Personel talepleri", false],
   ["/yonetim/fiyatlar", "Fiyatlar", true],
   ["/yonetim/gorseller", "Fotoğraflar", true],
+  ["/yonetim/belgeler", "Belgelerimiz", true],
   ["/yonetim/personel", "Personel & izin", false],
   ["/yonetim/yorumlar", "Yorumlar", true],
   ["/yonetim/mesajlar", "Mesajlar & başvurular", true],

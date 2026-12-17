@@ -30,3 +30,18 @@ Başvuruyu şirket adına siz yaparsınız (bilgilerinizi ben giremem). Onaydan 
 
 ## Personellere ödeme
 Şimdilik tutar **Şafak Grup** hesabına aktarılır, personel maaşı ayrıca ödenir. Her personele/ekibe ayrı ödeme isterseniz her biri sağlayıcıda **alt üye işyeri** olarak tanımlanır.
+
+## Güncel ödeme modeli (v1.3)
+
+1. Müşteri fiyatı görür, gün ve saat seçer, **ödemenin tamamını** öder (yönetici "Ödemeler" ekranından oranı değiştirebilir; varsayılan %100).
+2. Ödeme yapılmadan randevu oluşmaz. Saat 30 dakika tutulur; ödeme gelmezse kayıt düşer, saat başkasına açılır.
+3. Ödeme yöntemi: **kredi / banka kartı** (ödeme kuruluşunun 3D Secure sayfası) veya **cüzdan bakiyesi**.
+4. Para **ne müşteride ne Şafak Grup'ta** durur: pazaryeri (alt üye işyeri) ürünüyle ödeme kuruluşunun havuzunda bekler.
+5. Personel her alanın (salon, her yatak odası, mutfak, her banyo, balkon, camlar…) öncesi/sonrası fotoğrafını yükler; bütün alanların "sonrası" olmadan iş tamamlanamaz.
+6. Müşteri fotoğrafları görüp **"Evet, işi ve ödemeyi onaylıyorum"** der → uygulama ödeme kuruluşuna "onay / para aktarımı" isteği gönderir → para firmanın hesabına geçer.
+7. İptalde para ödendiği yere (kart veya cüzdan) iade edilir.
+
+### Cüzdan hakkında önemli not
+Müşterinin yüklediği bakiyeyi firmanın kendi banka hesabında tutması elektronik para kapsamına girer; bunun için TCMB'den
+elektronik para kuruluşu izni gerekir (6493 sayılı Kanun). Bu yüzden cüzdanı biz tutmuyoruz: anlaşılan ödeme kuruluşunun
+cüzdan / bakiye ürünü kullanılır. Anlaşma ve anahtarlar gelene kadar gerçek sürümde cüzdan kapalı görünür; önizlemede bakiye sanaldır.

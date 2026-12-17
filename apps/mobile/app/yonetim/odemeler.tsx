@@ -46,20 +46,20 @@ export default function Payments() {
         <FadeIn>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, justifyContent: "space-between", marginBottom: 14 }}>
             <Stat label="Güvencede bekleyen" value={sum.escrow} color={C.navy800} sub="Müşteri onayı bekleniyor" />
-            <Stat label="Hizmet verene aktarılan" value={sum.released} color={C.ok} sub="Onaylanmış işler" />
-            <Stat label="Bekleyen kapora" value={sum.waitingDeposit} color={C.goldDark} sub="Ödenmemiş randevular" />
+            <Stat label="Firmaya aktarılan" value={sum.released} color={C.ok} sub="Müşterinin onayladığı işler" />
+            <Stat label="Ödeme bekleyen" value={sum.waitingDeposit} color={C.goldDark} sub="Henüz randevu sayılmaz" />
             <Stat label="Tahsil edilecek kalan" value={sum.waitingRest} color={C.muted} sub="İş sonrası ödemeler" />
           </View>
           {sum.refunds > 0 && <Notice kind="warn">İade edilecek: {formatTL(sum.refunds)} (iptal edilen randevular)</Notice>}
         </FadeIn>
       )}
       <Card>
-        <H icon="options">Kapora oranı</H>
-        <Muted>Randevu oluştururken müşteriden peşin alınan oran. Yeni randevular için geçerli olur.</Muted>
+        <H icon="options">Önce alınacak ödeme oranı</H>
+        <Muted>Randevu oluşmadan önce müşteriden alınan oran. %100 = ödemenin tamamı önce alınır (önerilen). Para müşteri onaylayana kadar güvenli havuzda bekler.</Muted>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10 }}>
           <Text style={{ fontSize: 22, fontWeight: "900", color: C.navy800 }}>%</Text>
-          <TextInput value={pct} onChangeText={setPct} keyboardType="number-pad" accessibilityLabel="Kapora oranı" style={{ width: 80, borderWidth: 1.5, borderColor: C.line, borderRadius: 10, padding: 10, fontSize: 18, fontWeight: "800", textAlign: "center", color: C.ink }} />
-          <Btn kind="gold" icon="save" title="Kaydet" onPress={async () => { const v = await setDepositPercent(Number(pct)); setPct(String(v)); setSaved(`Kapora oranı %${v} olarak kaydedildi.`); reloadConfig(); }} style={{ flex: 1 }} />
+          <TextInput value={pct} onChangeText={setPct} keyboardType="number-pad" accessibilityLabel="Ön ödeme oranı" style={{ width: 80, borderWidth: 1.5, borderColor: C.line, borderRadius: 10, padding: 10, fontSize: 18, fontWeight: "800", textAlign: "center", color: C.ink }} />
+          <Btn kind="gold" icon="save" title="Kaydet" onPress={async () => { const v = await setDepositPercent(Number(pct)); setPct(String(v)); setSaved(`Ön ödeme oranı %${v} olarak kaydedildi.`); reloadConfig(); }} style={{ flex: 1 }} />
         </View>
         {saved ? <Notice kind="ok">{saved}</Notice> : null}
       </Card>

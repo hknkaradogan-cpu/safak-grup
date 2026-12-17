@@ -20,6 +20,8 @@ export interface Company {
   minAppVersion: string; latestAppVersion: string;
 }
 export interface SiteImage { id: string; slot: string; url: string; caption?: string; path?: string }
+/** Belgelerimiz: ruhsat, iş yeri açma belgesi, sigorta, sertifika (herkese açık) */
+export interface SiteDocument { id: string; title: string; url: string; kind: "image" | "pdf"; path?: string; created_at: string }
 
 export const IMAGE_SLOTS: { slot: string; label: string }[] = [
   { slot: "arka-plan", label: "Arka plan (ana sayfa üst bölüm)" },
@@ -202,4 +204,55 @@ async function removeFile(img: SiteImage) {
   if (!img.path) return;
   if (DEMO) { await unlink(path.join(process.cwd(), "public", "demo-uploads", img.path)).catch(() => {}); return; }
   await supabaseAdmin().storage.from("site-gorselleri").remove([img.path]);
+}
+
+// ------------------------------------------------------------------ Belgelerimiz
+const DOC_TYPES = new Map([["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"], ["application/pdf", "pdf"]]);
+const gd = globalThis as unknown as { __safakDocs?: SiteDocument[] };
+
+export async function readDocuments(): Promise<SiteDocument[]> {
+  if (DEMO) return (gd.__safakDocs ??= []);
+  if (!isConfigured) return [];
+  const { data } = await supabaseAdmin().from("settings").select("value").eq("key", "documents").maybeSingle();
+  return Array.isArray(data?.value) ? (data!.value as SiteDocument[]) : [];
+}
+async function writeDocuments(list: SiteDocument[]) {
+  if (DEMO) { gd.__safakDocs = list; return; }
+  const { error } = await supabaseAdmin().from("settings").upsert({ key: "documents", value: list, is_public: true });
+  if (error) throw new Error(error.message);
+}
+export async function uploadDocument(title: string, file: File): Promise<SiteDocument> {
+  const ext = DOC_TYPES.get(file.type);
+  if (!ext) throw new Error("JPG, PNG, WEBP veya PDF yükleyebilirsiniz.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("Belge en fazla 10 MB olabilir.");
+  const t = title.trim().slice(0, 120);
+  if (t.length < 3) throw new Error("Belgeye bir başlık verin (ör. İş Yeri Açma ve Çalışma Ruhsatı).");
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const name = `belgeler/${id}.${ext}`;
+  const bytes = Buffer.from(await file.arrayBuffer());
+  let url: string;
+  if (DEMO) {
+    const dir = path.join(process.cwd(), "public", "demo-uploads", "belgeler");
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, `${id}.${ext}`), bytes);
+    url = `/demo-uploads/${name}`;
+  } else {
+    const sb = supabaseAdmin();
+    const up = await sb.storage.from("site-gorselleri").upload(name, bytes, { contentType: file.type });
+    if (up.error) throw new Error(up.error.message);
+    url = sb.storage.from("site-gorselleri").getPublicUrl(name).data.publicUrl;
+  }
+  const doc: SiteDocument = { id, title: t, url, kind: ext === "pdf" ? "pdf" : "image", path: name, created_at: new Date().toISOString() };
+  await writeDocuments([...(await readDocuments()), doc]);
+  return doc;
+}
+export async function deleteDocument(id: string) {
+  const list = await readDocuments();
+  const d = list.find((x) => x.id === id);
+  if (!d) return;
+  await writeDocuments(list.filter((x) => x.id !== id));
+  if (d.path) {
+    if (DEMO) await unlink(path.join(process.cwd(), "public", "demo-uploads", d.path)).catch(() => {});
+    else await supabaseAdmin().storage.from("site-gorselleri").remove([d.path]);
+  }
 }

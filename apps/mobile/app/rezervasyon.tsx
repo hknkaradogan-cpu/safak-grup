@@ -86,7 +86,7 @@ export default function Booking() {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <Card>
         <Muted>{quote.quoteOnly ? "Keşif randevusu" : config!.published ? "Toplam fiyat" : "Tahmini tutar"}</Muted>
-        {!quote.quoteOnly && config?.depositPercent ? <Text style={{ color: C.muted, marginTop: 4 }}>Randevuyu kesinleştirmek için %{config.depositPercent} kapora: <Text style={{ fontWeight: "900", color: C.navy800 }}>{formatTL(Math.round((quote.total * config.depositPercent) / 100))}</Text></Text> : null}
+        {!quote.quoteOnly && config?.depositPercent ? <Text style={{ color: C.muted, marginTop: 4 }}>{config.depositPercent >= 100 ? "Randevu, ödemenin tamamı yapılınca oluşur. Ödenecek:" : `Randevu, %${config.depositPercent} ön ödeme yapılınca oluşur. Ön ödeme:`} <Text style={{ fontWeight: "900", color: C.navy800 }}>{formatTL(Math.round((quote.total * config.depositPercent) / 100))}</Text></Text> : null}
         {!quote.quoteOnly && <CountUp value={quote.total} duration={500} style={{ fontSize: 30, fontWeight: "900", color: C.navy800 }} />}
       </Card>
       <Card>
@@ -134,7 +134,7 @@ export default function Booking() {
         {issues.kvkk && <Text style={{ color: C.err }}>{issues.kvkk}</Text>}
       </Card>
       {error ? <Notice kind="err">{error}</Notice> : null}
-      <Btn kind="gold" icon="checkmark-done" title={config?.depositPercent && !quote.quoteOnly ? "Devam: kapora ödemesi" : "Randevuyu oluştur"} onPress={submit} loading={busy} />
+      <Btn kind="gold" icon="checkmark-done" title={config?.depositPercent && !quote.quoteOnly ? "Devam: güvenli ödeme" : "Randevuyu oluştur"} onPress={submit} loading={busy} />
     </ScrollView>
   );
 }

@@ -42,7 +42,7 @@ export default function StaffHome() {
     load();
   }
 
-  async function photo(id: string, kind: "once" | "sonra") {
+  async function photo(id: string, area: string, kind: "once" | "sonra") {
     let res: ImagePicker.ImagePickerResult;
     if (Platform.OS === "web") res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.6 });
     else {
@@ -51,7 +51,7 @@ export default function StaffHome() {
     }
     if (res.canceled) return;
     setBusy(id);
-    try { for (const a of res.assets) await addJobPhoto(id, userId!, kind, a); } catch (e) { await ask("Yükleme hatası", (e as Error).message, { cancel: null }); }
+    try { for (const a of res.assets) await addJobPhoto(id, userId!, area, kind, a); } catch (e) { await ask("Yükleme hatası", (e as Error).message, { cancel: null }); }
     setBusy(undefined);
     load();
   }
@@ -83,7 +83,8 @@ export default function StaffHome() {
         <Card><H icon="checkmark-done">Bu bölümde görev yok</H>{DEMO && <Muted>Önizlemede görev oluşturmak için: müşteri olarak randevu alın, yönetici olarak onaylayın. Onaylanan iş bu personele atanır.</Muted>}</Card>
       ) : list.map((b, i) => {
         const q = encodeURIComponent(`${b.address}, ${b.district}, ${b.city}`);
-        const n = (k: string) => b.photos.filter((p) => p.kind === k).length;
+        const n = (a: string, k: string) => b.photos.filter((p) => p.area === a && p.kind === k).length;
+        const doneAreas = b.areas.filter((a) => n(a, "sonra") > 0).length;
         return (
           <FadeIn key={b.id} delay={i * 60}>
             <Card>
@@ -103,9 +104,18 @@ export default function StaffHome() {
                 {b.status === "basladi" && <Btn icon="checkmark-done" title="İş tamamlandı" loading={busy === b.id} onPress={async () => { if (await ask("İş tamamlandı mı?", "Müşteriye işin tamamlandığı bildirilir.", { ok: "Evet, tamamlandı" })) setStatus(b.id, "tamamlandi"); }} />}
                 {b.status === "beklemede" && <Muted>Yönetici onayı bekleniyor</Muted>}
                 {["onaylandi", "basladi", "tamamlandi"].includes(b.status) && (
-                  <View style={{ flexDirection: "row", gap: 8 }}>
-                    <Btn kind="outline" icon="camera" title={`Öncesi (${n("once")})`} onPress={() => photo(b.id, "once")} style={{ flex: 1 }} />
-                    <Btn kind="outline" icon="camera" title={`Sonrası (${n("sonra")})`} onPress={() => photo(b.id, "sonra")} style={{ flex: 1 }} />
+                  <View style={{ gap: 6 }}>
+                    <Text style={{ fontWeight: "900", color: C.navy800 }}>📸 Alan alan fotoğraf · {doneAreas}/{b.areas.length} tamam</Text>
+                    <Muted>Her alanın önce "Öncesi", temizlikten sonra "Sonrası" fotoğrafını çekin. Bütün alanların "Sonrası" yüklenmeden iş tamamlanamaz.</Muted>
+                    {b.areas.map((a) => (
+                      <View key={a} style={{ backgroundColor: n(a, "sonra") ? "#eaf8ef" : "#f6f8fc", borderRadius: 12, padding: 8, gap: 6 }}>
+                        <Text style={{ fontWeight: "800", color: C.ink }}>{n(a, "sonra") ? "✅" : "⬜"} {a}</Text>
+                        <View style={{ flexDirection: "row", gap: 8 }}>
+                          <Btn kind="outline" icon="camera" title={`Öncesi (${n(a, "once")})`} onPress={() => photo(b.id, a, "once")} style={{ flex: 1 }} />
+                          <Btn kind={n(a, "sonra") ? "outline" : "gold"} icon="camera" title={`Sonrası (${n(a, "sonra")})`} onPress={() => photo(b.id, a, "sonra")} style={{ flex: 1 }} />
+                        </View>
+                      </View>
+                    ))}
                   </View>
                 )}
               </View>

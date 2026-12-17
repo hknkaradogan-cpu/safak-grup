@@ -66,6 +66,9 @@ async function book(db, uid, day, slot = 1) {
 
 test("şema, seed ve roller", async () => {
   const db = await setup();
+  // Varsayılan: ödemenin tamamı önce alınır. Kısmi kapora yolunu da sınamak için %50'ye çekiyoruz.
+  assert.equal(Number((await db.query(`select value from public.settings where key = 'deposit_percent'`)).rows[0].value), 100);
+  await db.query(`update public.settings set value = '50' where key = 'deposit_percent'`);
   for (const [k, id] of Object.entries(U))
     await db.query(`insert into auth.users (id, raw_user_meta_data) values ($1, $2)`, [id, { full_name: k, kvkk_consent: "true", city: "İstanbul", address: "Örnek adres" }]);
   // Personel başvurusu "personel_aday" rolüyle başlar
@@ -149,7 +152,27 @@ test("şema, seed ve roller", async () => {
     await db.query(`select public.staff_set_status($1, 'basladi')`, [b1]);
     // Sonrası fotoğrafı olmadan tamamlanamaz
     await assert.rejects(db.query(`select public.staff_set_status($1, 'tamamlandi')`, [b1]), /fotoğraf/);
-    await db.query(`insert into public.booking_photos (booking_id, staff_id, kind, storage_path) values ($1, $2, 'sonra', 'x/sonra/1.jpg')`, [b1, U.staff]);
+  });
+  // Ödenmemiş eski kayıt saati tutmaz; süre dolunca iptal olur
+  {
+    const r = await db.query(`select public.expire_unpaid_bookings() as n`);
+    assert.ok(r.rows[0].n >= 0);
+  }
+  // 30 dakikadan eski ödenmemiş kayıt saati tutmaz ve iptal edilir
+  {
+    const day2 = await nextOpenDay(db);
+    const old = (await book(db, U.cust, day2, 3)).rows[0].id;
+    await db.query(`update public.bookings set created_at = now() - interval '31 minutes' where id = $1`, [old]);
+    const av = await db.query(`select booked from public.slot_availability($1::date) where slot_id = 3`, [day2]);
+    assert.equal(av.rows[0].booked, 0);
+    assert.equal((await db.query(`select public.expire_unpaid_bookings() as n`)).rows[0].n, 1);
+  }
+  // Alan alan: her alanın "sonrası" fotoğrafı zorunlu
+  await db.query(`update public.bookings set areas = '["Salon","Mutfak"]' where id = $1`, [b1]);
+  await as(db, "authenticated", U.staff, async () => {
+    await db.query(`insert into public.booking_photos (booking_id, staff_id, kind, area, storage_path) values ($1, $2, 'sonra', 'Salon', 'x/sonra/1.jpg')`, [b1, U.staff]);
+    await assert.rejects(db.query(`select public.staff_set_status($1, 'tamamlandi')`, [b1]), /eksik alanlar: Mutfak/);
+    await db.query(`insert into public.booking_photos (booking_id, staff_id, kind, area, storage_path) values ($1, $2, 'sonra', 'Mutfak', 'x/sonra/2.jpg')`, [b1, U.staff]);
     await db.query(`select public.staff_set_status($1, 'tamamlandi')`, [b1]);
   });
   // Müşteri onayı olmadan kalan ödeme alınamaz

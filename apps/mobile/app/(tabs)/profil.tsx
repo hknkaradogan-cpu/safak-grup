@@ -42,6 +42,7 @@ export default function Profile() {
               <>
                 {profile.address ? <Text style={{ color: C.ink, lineHeight: 21 }}>{profile.address}{"\n"}{profile.district} / {profile.city}{"\n"}☎ {profile.phone}</Text> : <Muted>Adres eklenmemiş.</Muted>}
                 <Btn kind="outline" icon="create-outline" title="Adresi düzenle" onPress={() => setEdit(true)} style={{ marginTop: 10 }} />
+                <Btn kind="gold" icon="wallet" title="Cüzdanım" onPress={() => router.push("/cuzdan")} style={{ marginTop: 10 }} />
               </>
             )}
             {msg ? <Notice kind="ok">{msg}</Notice> : null}

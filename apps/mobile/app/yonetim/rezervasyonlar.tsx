@@ -70,7 +70,7 @@ export default function AdminBookings() {
               </View>
             )}
             <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-              {b.status === "beklemede" && <Btn icon="checkmark-circle" title={b.payment_state === "kapora_bekliyor" ? "Kapora bekleniyor" : "Onayla ve ata"} disabled={b.payment_state === "kapora_bekliyor"} onPress={() => run(() => approveBooking(b.id, pick[b.id] ?? staff[0]?.id))} style={{ flex: 1 }} />}
+              {b.status === "beklemede" && <Btn icon="checkmark-circle" title={b.payment_state === "kapora_bekliyor" ? "Ödeme bekleniyor" : "Onayla ve ata"} disabled={b.payment_state === "kapora_bekliyor"} onPress={() => run(() => approveBooking(b.id, pick[b.id] ?? staff[0]?.id))} style={{ flex: 1 }} />}
               {["beklemede", "onaylandi"].includes(b.status) && <Btn kind="danger" icon="close" title="İptal" onPress={async () => { if (await ask("İptal", b.paid > 0 ? `Rezervasyon iptal edilecek; ${formatTL(b.paid)} iade listesine düşecek.` : "Rezervasyon iptal edilsin mi?", { ok: "İptal et", destructive: true })) run(() => adminCancel(b.id)); }} style={{ flex: 1 }} />}
             </View>
             {b.status === "tamamlandi" && !b.customer_approved_at && <Notice kind="info">Müşterinin fotoğraf onayı bekleniyor. Ödeme onaydan sonra hizmet verene geçer.</Notice>}

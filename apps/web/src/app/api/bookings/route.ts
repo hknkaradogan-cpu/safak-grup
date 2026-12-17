@@ -1,5 +1,5 @@
 // Rezervasyon oluşturma (web + mobil). Fiyat istemciden ALINMAZ; sunucuda yeniden hesaplanır.
-import { calculateQuote, isValidTrPhone, normalizePhone, type QuoteInput } from "@safak/pricing";
+import { calculateQuote, isValidTrPhone, jobAreas, normalizePhone, type QuoteInput } from "@safak/pricing";
 import { body, clean, fail, json, rateLimited } from "@/lib/api";
 import { loadPricing } from "@/lib/pricing-server";
 import { getRequestUser, supabaseAdmin } from "@/lib/supabase/server";
@@ -46,6 +46,8 @@ export async function POST(req: Request) {
   if (quote.issues.length) return fail("Hizmet bilgileri eksik.", 422, { issues: Object.fromEntries(quote.issues.map((i) => [i.field, i.message])) });
 
   const admin = supabaseAdmin();
+  // Ödemesi 30 dk içinde yapılmayan kayıtlar düşer, saat başkalarına açılır
+  await admin.rpc("expire_unpaid_bookings");
   const { data, error: e } = await admin.rpc("create_booking", {
     p_customer: user.id,
     p_category: b.quote.category,
@@ -65,5 +67,7 @@ export async function POST(req: Request) {
     const code = Object.keys(ERRORS).find((k) => e.message.includes(k));
     return fail(code ? ERRORS[code] : "Rezervasyon oluşturulamadı.", code ? 409 : 500);
   }
+  // Alan alan fotoğraf listesi (personel her alan için öncesi/sonrası yükler)
+  await admin.from("bookings").update({ areas: jobAreas(b.quote) }).eq("id", data.id);
   return json({ booking: { id: data.id, code: data.code, total: data.total, deposit: Number(data.deposit_amount ?? 0), published }, paymentsEnabled: Boolean(process.env.PAYMENT_PROVIDER) }, 201);
 }

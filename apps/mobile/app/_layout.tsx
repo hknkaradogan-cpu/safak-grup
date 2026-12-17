@@ -22,7 +22,11 @@ export default function Root() {
           <Stack.Screen name="giris" options={{ title: "Giriş / Üye Ol", presentation: "modal" }} />
           <Stack.Screen name="personel/index" options={{ title: "Görevlerim", headerBackVisible: false, gestureEnabled: false, headerLeft: () => null, headerRight: () => <HeaderLogout /> }} />
           <Stack.Screen name="yonetim/index" options={{ title: "Yönetim Paneli", headerBackVisible: false, gestureEnabled: false, headerLeft: () => null, headerRight: () => <HeaderLogout /> }} />
-          <Stack.Screen name="odeme" options={{ title: "Ödeme" }} />
+          <Stack.Screen name="odeme" options={{ title: "Güvenli Ödeme" }} />
+          <Stack.Screen name="cuzdan" options={{ title: "Cüzdanım" }} />
+          <Stack.Screen name="belgeler" options={{ title: "Belgelerimiz ve Referanslar" }} />
+          <Stack.Screen name="yonetim/isler" options={{ title: "İşler" }} />
+          <Stack.Screen name="yonetim/belgeler" options={{ title: "Belgelerimiz" }} />
           <Stack.Screen name="yonetim/odemeler" options={{ title: "Ödemeler" }} />
           <Stack.Screen name="yonetim/personeller" options={{ title: "Personeller" }} />
           <Stack.Screen name="yonetim/hesap" options={{ title: "Hesabım" }} />
