@@ -8,7 +8,11 @@
     "userInterfaceStyle": "light",
     "primaryColor": "#0a2554",
     "icon": "./assets/icon.png",
-    "splash": { "image": "./assets/splash.png", "resizeMode": "contain", "backgroundColor": "#0a2554" },
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0a2554"
+    },
     "ios": {
       "bundleIdentifier": "com.safakgrup.app",
       "supportsTablet": false,
@@ -22,15 +26,48 @@
     "android": {
       "package": "com.safakgrup.app",
       "versionCode": 1,
-      "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#0a2554" },
-      "permissions": ["CAMERA"]
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#0a2554"
+      },
+      "permissions": [
+        "CAMERA"
+      ]
     },
     "plugins": [
-      "expo-router",
-      ["expo-image-picker", { "cameraPermission": "İş öncesi ve sonrası fotoğraf çekmek için kamera kullanılır." }],
-      ["expo-notifications", { "color": "#0a2554" }]
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "İş öncesi ve sonrası fotoğraf çekmek için kamera kullanılır."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0a2554"
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": false },
-    "extra": { "eas": { "projectId": "" } }
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": ""
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/icon.png",
+      "name": "Şafak Grup",
+      "themeColor": "#0a2554"
+    }
   }
 }
