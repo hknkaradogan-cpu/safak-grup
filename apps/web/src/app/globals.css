@@ -198,3 +198,5 @@ body { overflow-x: hidden; }
 .mobile-total small { display: block; font-size: 0.72rem; opacity: 0.8; }
 .mobile-total b { font-size: 1.3rem; }
 @media (min-width: 960px) { .mobile-total { display: none; } }
+.hero-photo { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 14px; margin-bottom: 16px; }
+.service-photo { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 10px; }

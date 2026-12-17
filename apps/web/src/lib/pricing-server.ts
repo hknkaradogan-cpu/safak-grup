@@ -1,48 +1,56 @@
 import "server-only";
-import { samplePriceTable, CATALOG, type PriceTable } from "@safak/pricing";
+import type { PriceTable } from "@safak/pricing";
 import { isConfigured, supabaseServer } from "./supabase/server";
+import { DEMO, readCompany, readImages, readPrices, type Company, type SiteImage } from "./admin-store";
 
 export interface PricingState {
   prices: PriceTable;
   published: boolean;
   zones: { code: string; label: string }[];
-  /** Veritabanına bağlanılamadıysa açıklama */
+  /** Veritabanına bağlanılamadıysa veya önizleme modundaysa açıklama */
   error?: string;
 }
 
-/** Güncel tarifeyi veritabanından okur. Yönetici fiyatı değiştirince web ve mobil aynı anda güncellenir. */
-export async function loadPricing(): Promise<PricingState> {
-  if (!isConfigured) {
-    // Yalnızca geliştirme ortamında: örnek fiyatlarla önizleme (her zaman "tahmini" etiketli)
-    if (process.env.NODE_ENV !== "production") {
-      const zones = CATALOG.filter((c) => c.key.startsWith("transport.zone.")).map((c) => ({ code: c.key.slice(15), label: c.label }));
-      return { prices: samplePriceTable(), published: false, zones, error: "Geliştirme modu: veritabanı bağlı değil, ÖRNEK fiyatlar gösteriliyor." };
-    }
-    return { prices: {}, published: false, zones: [], error: "Veritabanı bağlantısı yapılandırılmadı (.env)." };
+function toState(rows: { key: string; label: string; amount: number }[], published: boolean): PricingState {
+  const prices: PriceTable = {};
+  const zones: { code: string; label: string }[] = [];
+  for (const it of rows) {
+    prices[it.key] = Number(it.amount);
+    if (it.key.startsWith("transport.zone.")) zones.push({ code: it.key.slice(15), label: it.label });
   }
+  return { prices, published, zones };
+}
+
+/** Güncel tarifeyi okur. Yönetici fiyatı değiştirince web ve mobil aynı anda güncellenir. */
+export async function loadPricing(): Promise<PricingState> {
+  if (DEMO) {
+    const { rows, published } = await readPrices();
+    return { ...toState(rows, published), error: "Önizleme modu: veritabanı bağlı değil, ÖRNEK fiyatlar gösteriliyor." };
+  }
+  if (!isConfigured) return { prices: {}, published: false, zones: [], error: "Veritabanı bağlantısı yapılandırılmadı (.env)." };
   const sb = await supabaseServer();
   const [{ data: items, error }, { data: setting }] = await Promise.all([
     sb.from("price_items").select("key, label, amount"),
     sb.from("settings").select("value").eq("key", "pricing_published").maybeSingle(),
   ]);
   if (error) return { prices: {}, published: false, zones: [], error: error.message };
-  const prices: PriceTable = {};
-  const zones: { code: string; label: string }[] = [];
-  for (const it of items ?? []) {
-    prices[it.key] = Number(it.amount);
-    if (it.key.startsWith("transport.zone.")) zones.push({ code: it.key.slice(15), label: it.label });
-  }
-  return { prices, published: setting?.value === true, zones };
+  return toState((items ?? []).map((i) => ({ ...i, amount: Number(i.amount) })), setting?.value === true);
 }
 
-export async function loadCompany() {
-  const empty = { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phone: "", whatsapp: "", email: "", address: "", city: "" };
-  if (!isConfigured) return empty;
+export async function loadCompany(): Promise<Company> {
   try {
-    const sb = await supabaseServer();
-    const { data } = await sb.from("settings").select("value").eq("key", "company").maybeSingle();
-    return { ...empty, ...(data?.value ?? {}) } as typeof empty;
+    return await readCompany();
   } catch {
-    return empty;
+    return { name: "ŞAFAK GRUP", slogan: "Temiz Bir Yaşam, Daha Mutlu Yarınlar.", phones: [], emails: [], whatsapp: "", address: "", city: "" };
   }
 }
+
+export async function loadImages(): Promise<SiteImage[]> {
+  try {
+    return await readImages();
+  } catch {
+    return [];
+  }
+}
+
+export const imageFor = (images: SiteImage[], slot: string) => images.filter((i) => i.slot === slot).at(-1)?.url;

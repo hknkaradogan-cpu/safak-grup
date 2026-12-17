@@ -23,11 +23,11 @@ export default async function Contact() {
           </div>
           <aside className="card">
             <h3>İletişim bilgileri</h3>
-            {c.phone && <p>☎ <a href={`tel:${c.phone.replace(/\s/g, "")}`}>{c.phone}</a></p>}
+            {c.phones.map((p) => <p key={p}>☎ <a href={`tel:${p.replace(/[^\d+]/g, "")}`}>{p}</a></p>)}
             {c.whatsapp && <p>💬 <a href={`https://wa.me/${c.whatsapp.replace(/\D/g, "")}`}>WhatsApp</a></p>}
-            {c.email && <p>✉ <a href={`mailto:${c.email}`}>{c.email}</a></p>}
+            {c.emails.map((e) => <p key={e}>✉ <a href={`mailto:${e}`}>{e}</a></p>)}
             {c.address && <p>📍 {c.address}</p>}
-            {!c.phone && !c.email && !c.address && <p className="muted">İletişim bilgileri yönetici panelinden eklenecek.</p>}
+            {!c.phones.length && !c.emails.length && !c.address && <p className="muted">İletişim bilgileri yönetici panelinden eklenecek.</p>}
           </aside>
         </div>
       </section>

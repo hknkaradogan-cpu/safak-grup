@@ -25,6 +25,7 @@ Yönetici panelinde 3+1 fiyatını 2.500 TL'den 2.800 TL'ye çıkardığınızda
 - **İş takibi:** Talep alındı → Onaylandı → Başladı → Tamamlandı zaman çizelgesi, canlı güncellenir; öncesi/sonrası fotoğraflar.
 - **Personel kiralama:** 8 pozisyon, kişi sayısı, şehir/ilçe, başlangıç, süre, günlük saat, konaklama/yemek. Yönetici teklif hazırlar ve personel atar.
 - **Yönetici paneli** (`/yonetim`): özet sayılar, günlük/aylık gelir, rezervasyonlar, personel talepleri, fiyatlar (+ yayınlama), personel/rol/ücret, izinler, çalışma kayıtları, yorum onayı, mesajlar, iş başvuruları, raporlar (CSV), şirket bilgileri, saat aralıkları ve kapalı günler.
+- **Mobil yönetim** (uygulamada Profil → Yönetim): fiyatları telefondan yazıp kaydetme, tarifeyi yayınlama, **fotoğraf yükleme** (ana sayfa, her hizmet, galeri), **site adı / telefonlar / e-postalar / adres** düzenleme. Bilgiler sitenin en alt kısmında ve uygulamada hemen görünür.
 - **Personel paneli** (web `/personel-paneli` ve mobil "Görevlerim"): günlük görevler, adres + harita, müşteriyi ara, **İşe başladım / İş tamamlandı**, fotoğraf yükleme, görev geçmişi, izin talebi.
 - **Roller:** müşteri, personel, ekip şefi, yönetici. Her kullanıcı yalnızca yetkili olduğu kaydı görür (veritabanında RLS ile; testleri `supabase/tests`).
 - **SEO:** sayfa bazlı başlık/açıklama ve özgün içerik, `sitemap.xml`, `robots.txt`, LocalBusiness + Service + FAQ yapılandırılmış verisi, Search Console doğrulama alanı.
@@ -48,7 +49,8 @@ Bilgisayar gerekmez; aşağıdaki adımların hepsi tarayıcıdan yapılır.
    1. `supabase/migrations/20261217000001_init.sql`
    2. `supabase/migrations/20261217000002_storage.sql`
    3. `supabase/migrations/20261217000003_notifications_realtime.sql`
-   4. `supabase/seed.sql` (örnek fiyatlar – taslak)
+   4. `supabase/migrations/20261217000004_site_images.sql`
+   5. `supabase/seed.sql` (örnek fiyatlar – taslak)
 3. **Project Settings → API**: `Project URL`, `anon public` ve `service_role` anahtarlarını not edin.
 4. **Authentication → URL Configuration**: Site URL'ye web adresinizi yazın.
 

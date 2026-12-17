@@ -31,8 +31,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     alternateName: "ŞAFAK GRUP",
     slogan: SLOGAN,
     url: SITE_URL,
-    ...(company.phone ? { telephone: company.phone } : {}),
-    ...(company.email ? { email: company.email } : {}),
+    ...(company.phones[0] ? { telephone: company.phones[0] } : {}),
+    ...(company.emails[0] ? { email: company.emails[0] } : {}),
     ...(company.address ? { address: { "@type": "PostalAddress", streetAddress: company.address, addressLocality: company.city, addressCountry: "TR" } } : {}),
     areaServed: { "@type": "Country", name: "Türkiye" },
   };

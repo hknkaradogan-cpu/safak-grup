@@ -1,0 +1,62 @@
+"use client";
+// Sitenin en altında ve mobil uygulamada görünen şirket bilgileri: site adı, telefonlar, e-postalar, adres
+import { useEffect, useState } from "react";
+import { adminFetch } from "./adminFetch";
+
+interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string }
+
+function ListField({ label, values, onChange, placeholder, type }: { label: string; values: string[]; onChange: (v: string[]) => void; placeholder: string; type: string }) {
+  const list = values.length ? values : [""];
+  return (
+    <div className="field">
+      <label>{label}</label>
+      {list.map((v, i) => (
+        <div key={i} style={{ display: "flex", gap: 8 }}>
+          <input type={type} value={v} placeholder={placeholder} onChange={(e) => onChange(list.map((x, j) => (j === i ? e.target.value : x)))} />
+          {list.length > 1 && <button type="button" className="btn btn-outline btn-sm" aria-label="Sil" onClick={() => onChange(list.filter((_, j) => j !== i))}>✕</button>}
+        </div>
+      ))}
+      {list.length < 6 && <button type="button" className="btn btn-outline btn-sm" style={{ justifySelf: "start" }} onClick={() => onChange([...list, ""])}>+ {label.replace(/lar$|ler$/, "")} ekle</button>}
+    </div>
+  );
+}
+
+export function CompanyEditor() {
+  const [c, setC] = useState<Company | null>(null);
+  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { adminFetch<Company>("/api/admin/company").then(setC).catch((e) => setMsg({ kind: "err", text: e.message })); }, []);
+  if (!c) return <div className="card">{msg ? <div className="notice notice-err">{msg.text}</div> : "Yükleniyor…"}</div>;
+
+  async function save() {
+    setBusy(true);
+    try {
+      const saved = await adminFetch<Company>("/api/admin/company", { method: "PUT", body: JSON.stringify({ ...c, phones: c!.phones.filter(Boolean), emails: c!.emails.filter(Boolean) }) });
+      setC(saved);
+      setMsg({ kind: "ok", text: "Kaydedildi. Sitenin alt kısmında ve mobil uygulamada hemen görünür." });
+    } catch (e) { setMsg({ kind: "err", text: (e as Error).message }); }
+    setBusy(false);
+  }
+
+  return (
+    <section className="card form">
+      <h3>Site ve iletişim bilgileri</h3>
+      <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>Bu bilgiler sitenin en alt kısmında, İletişim sayfasında, Google bilgilerinde ve mobil uygulamada görünür.</p>
+      <div className="row">
+        <div className="field"><label>Site / firma adı</label><input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} /></div>
+        <div className="field"><label>Slogan</label><input value={c.slogan} onChange={(e) => setC({ ...c, slogan: e.target.value })} /></div>
+      </div>
+      <div className="row">
+        <ListField label="Telefonlar" type="tel" placeholder="0850 xxx xx xx" values={c.phones} onChange={(phones) => setC({ ...c, phones })} />
+        <ListField label="E-postalar" type="email" placeholder="info@alanadiniz.com" values={c.emails} onChange={(emails) => setC({ ...c, emails })} />
+      </div>
+      <div className="row">
+        <div className="field"><label>WhatsApp</label><input type="tel" value={c.whatsapp} placeholder="05xx xxx xx xx" onChange={(e) => setC({ ...c, whatsapp: e.target.value })} /></div>
+        <div className="field"><label>Şehir</label><input value={c.city} onChange={(e) => setC({ ...c, city: e.target.value })} /></div>
+      </div>
+      <div className="field"><label>Adres</label><textarea rows={2} value={c.address} onChange={(e) => setC({ ...c, address: e.target.value })} /></div>
+      {msg && <div className={`notice notice-${msg.kind}`}>{msg.text}</div>}
+      <button className="btn btn-gold" onClick={save} disabled={busy}>{busy ? "Kaydediliyor…" : "Kaydet"}</button>
+    </section>
+  );
+}

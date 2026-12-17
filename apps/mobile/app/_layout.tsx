@@ -16,6 +16,10 @@ export default function Root() {
           <Stack.Screen name="hizmetler" options={{ title: "Hizmetlerimiz" }} />
           <Stack.Screen name="giris" options={{ title: "Giriş / Üye Ol", presentation: "modal" }} />
           <Stack.Screen name="personel/index" options={{ title: "Görevlerim" }} />
+          <Stack.Screen name="yonetim/index" options={{ title: "Yönetim" }} />
+          <Stack.Screen name="yonetim/fiyatlar" options={{ title: "Fiyatları Düzenle" }} />
+          <Stack.Screen name="yonetim/fotograflar" options={{ title: "Fotoğraflar" }} />
+          <Stack.Screen name="yonetim/bilgiler" options={{ title: "İletişim Bilgileri" }} />
         </Stack>
       </AppProvider>
     </SafeAreaProvider>

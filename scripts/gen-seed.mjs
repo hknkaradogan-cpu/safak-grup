@@ -10,7 +10,7 @@ const sql = `-- OTOMATİK ÜRETİLDİ: node scripts/gen-seed.mjs
 
 insert into public.settings (key, value, is_public) values
   ('pricing_published', 'false', true),
-  ('company', '{"name":"ŞAFAK GRUP","slogan":"Temiz Bir Yaşam, Daha Mutlu Yarınlar.","phone":"","whatsapp":"","email":"","address":"","city":""}', true),
+  ('company', '{"name":"ŞAFAK GRUP","slogan":"Temiz Bir Yaşam, Daha Mutlu Yarınlar.","phones":[],"emails":[],"whatsapp":"","address":"","city":""}', true),
   ('payment', '{"enabled":false,"provider":null,"mode":"sonra_ode"}', true)
 on conflict (key) do nothing;
 

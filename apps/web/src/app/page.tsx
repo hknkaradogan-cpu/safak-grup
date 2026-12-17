@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { SERVICES, SLOGAN } from "@/lib/site";
+import { imageFor, loadImages } from "@/lib/pricing-server";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const images = await loadImages();
+  const hero = imageFor(images, "hero");
   return (
     <>
       <section className="hero">
@@ -28,6 +33,10 @@ export default function Home() {
             </ul>
           </div>
           <div className="hero-card">
+            {hero && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={hero} alt="Şafak Grup temizlik ekibi" className="hero-photo" />
+            )}
             <h3>Neden Şafak Grup?</h3>
             <ul className="checks">
               <li>Güvenilir ve profesyonel ekip</li>
@@ -50,9 +59,14 @@ export default function Home() {
           <div className="grid grid-6" style={{ marginTop: 24 }}>
             {SERVICES.map((s) => (
               <Link key={s.slug} href={`/hizmetler/${s.slug}`} className="card service-card">
-                <span className="ico" aria-hidden>
-                  {s.icon}
-                </span>
+                {imageFor(images, s.slug) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={imageFor(images, s.slug)} alt={s.title} className="service-photo" loading="lazy" />
+                ) : (
+                  <span className="ico" aria-hidden>
+                    {s.icon}
+                  </span>
+                )}
                 <strong>{s.title}</strong>
                 <span className="muted" style={{ fontSize: "0.85rem" }}>
                   {s.short}
@@ -60,9 +74,14 @@ export default function Home() {
               </Link>
             ))}
             <Link href="/personel-kiralama" className="card service-card">
-              <span className="ico" aria-hidden>
-                👥
-              </span>
+              {imageFor(images, "personel") ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={imageFor(images, "personel")} alt="Personel temini" className="service-photo" loading="lazy" />
+              ) : (
+                <span className="ico" aria-hidden>
+                  👥
+                </span>
+              )}
               <strong>Personel Temini</strong>
               <span className="muted" style={{ fontSize: "0.85rem" }}>
                 Otel ve işletmeler için personel.

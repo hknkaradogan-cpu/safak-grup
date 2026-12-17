@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { SERVICES, SITE_URL } from "@/lib/site";
 import { JsonLd, PageHead } from "@/components/PageHead";
+import { imageFor, loadImages } from "@/lib/pricing-server";
 
 export function generateStaticParams() {
   return SERVICES.map((s) => ({ slug: s.slug }));
@@ -19,6 +20,7 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
   const { slug } = await params;
   const s = SERVICES.find((x) => x.slug === slug);
   if (!s) notFound();
+  const photo = imageFor(await loadImages(), s.slug);
   const calcHref = s.category === "ozel" ? "/fiyat-hesapla?k=ozel" : `/fiyat-hesapla?k=${s.category}`;
   return (
     <>
@@ -45,6 +47,10 @@ export default async function ServiceDetail({ params }: { params: Promise<{ slug
       <section className="section">
         <div className="container calc-layout">
           <article>
+            {photo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={photo} alt={s.title} style={{ width: "100%", borderRadius: 16, marginBottom: 20, aspectRatio: "16/9", objectFit: "cover" }} />
+            )}
             <p style={{ fontSize: "1.05rem" }}>{s.intro}</p>
             <h2>Hizmete neler dahil?</h2>
             <ul className="checks">

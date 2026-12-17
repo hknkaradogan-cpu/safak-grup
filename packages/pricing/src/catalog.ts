@@ -4,7 +4,7 @@
 
 import type { CleaningLevel, ExtraCode, HomeCondition, ResidenceType, RoomType } from "./types";
 
-export type PriceUnit = "TL" | "TL/m²" | "TL/adet" | "TL/kat" | "TL/gün" | "TL/ay" | "TL/hafta" | "%" | "adet";
+export type PriceUnit = "TL" | "TL/m²" | "TL/adet" | "TL/kat" | "TL/gün" | "TL/ay" | "TL/hafta" | "%" | "adet" | "m²";
 
 export interface CatalogItem {
   key: string;
@@ -60,7 +60,7 @@ export const CATALOG: CatalogItem[] = [
   // --- Ev ve daire: temel fiyat ve dahil metrekare
   ...ROOM_TYPES.flatMap((r) => [
     { key: `home.base.${r}`, group: "Ev – Temel fiyat", label: `${r} temel fiyat`, unit: "TL" as const, sample: roomSamples[r].base },
-    { key: `home.ref_m2.${r}`, group: "Ev – Temel fiyat", label: `${r} temel fiyata dahil m²`, unit: "adet" as const, sample: roomSamples[r].m2 },
+    { key: `home.ref_m2.${r}`, group: "Ev – Temel fiyat", label: `${r} temel fiyata dahil m²`, unit: "m²" as const, sample: roomSamples[r].m2 },
   ]),
   { key: "home.m2_extra", group: "Ev – Ek alanlar", label: "Dahil m² üzerindeki her m²", unit: "TL/m²", sample: 15 },
   { key: "home.type_pct.daire", group: "Ev – Konut tipi", label: "Daire farkı", unit: "%", sample: 0 },

@@ -1,8 +1,10 @@
 import { formatTL } from "@safak/pricing";
 import Link from "next/link";
 import { getProfile, supabaseServer } from "@/lib/supabase/server";
+import { DEMO } from "@/lib/admin-store";
 
 export default async function Dashboard() {
+  if (DEMO) return <div className="card"><p>Özet sayılar (müşteri, rezervasyon, gelir) veritabanı bağlandığında burada görünür.</p><Link href="/yonetim/fiyatlar" className="btn btn-gold btn-sm">Fiyatları düzenle</Link> <Link href="/yonetim/gorseller" className="btn btn-outline btn-sm">Fotoğraflar</Link> <Link href="/yonetim/ayarlar" className="btn btn-outline btn-sm">İletişim bilgileri</Link></div>;
   const p = await getProfile();
   const sb = await supabaseServer();
   const { data: pub } = await sb.from("settings").select("value").eq("key", "pricing_published").maybeSingle();

@@ -1,36 +1,34 @@
 import Link from "next/link";
-import { SERVICES, SLOGAN } from "@/lib/site";
+import type { Company } from "@/lib/admin-store";
+import { SERVICES } from "@/lib/site";
 
-export function Footer({ company }: { company: { phone: string; email: string; address: string; whatsapp: string } }) {
+const tel = (p: string) => `tel:${p.replace(/[^\d+]/g, "")}`;
+
+export function Footer({ company }: { company: Company }) {
+  const hasContact = company.phones.length || company.emails.length || company.address || company.whatsapp;
   return (
     <footer className="footer">
       <div className="container grid grid-3">
         <div>
-          <h4>ŞAFAK GRUP</h4>
-          <p>{SLOGAN}</p>
-          {company.phone && (
-            <p>
-              <a href={`tel:${company.phone.replace(/\s/g, "")}`}>☎ {company.phone}</a>
-            </p>
-          )}
-          {company.email && (
-            <p>
-              <a href={`mailto:${company.email}`}>✉ {company.email}</a>
-            </p>
-          )}
-          {company.address && <p>{company.address}</p>}
+          <h4>{company.name || "ŞAFAK GRUP"}</h4>
+          <p>{company.slogan}</p>
+          {company.phones.map((p) => (
+            <p key={p} style={{ margin: "0 0 6px" }}><a href={tel(p)}>☎ {p}</a></p>
+          ))}
+          {company.whatsapp && <p style={{ margin: "0 0 6px" }}><a href={`https://wa.me/${company.whatsapp.replace(/\D/g, "")}`}>💬 WhatsApp</a></p>}
+          {company.emails.map((e) => (
+            <p key={e} style={{ margin: "0 0 6px" }}><a href={`mailto:${e}`}>✉ {e}</a></p>
+          ))}
+          {company.address && <p>📍 {company.address}{company.city ? `, ${company.city}` : ""}</p>}
+          {!hasContact && <p className="muted" style={{ color: "#8fa0c2" }}>İletişim bilgileri yönetim panelinden eklenecek.</p>}
         </div>
         <div>
           <h4>Hizmetler</h4>
           <ul>
             {SERVICES.map((s) => (
-              <li key={s.slug}>
-                <Link href={`/hizmetler/${s.slug}`}>{s.title}</Link>
-              </li>
+              <li key={s.slug}><Link href={`/hizmetler/${s.slug}`}>{s.title}</Link></li>
             ))}
-            <li>
-              <Link href="/personel-kiralama">Personel Kiralama</Link>
-            </li>
+            <li><Link href="/personel-kiralama">Personel Kiralama</Link></li>
           </ul>
         </div>
         <div>
@@ -50,10 +48,8 @@ export function Footer({ company }: { company: { phone: string; email: string; a
         </div>
       </div>
       <div className="container bottom">
-        <span>© {new Date().getFullYear()} Şafak Grup Temizlik Hizmetleri</span>
-        <span>
-          <Link href="/kvkk">Gizlilik ve KVKK</Link>
-        </span>
+        <span>© {new Date().getFullYear()} {company.name || "Şafak Grup"} Temizlik Hizmetleri</span>
+        <span><Link href="/kvkk">Gizlilik ve KVKK</Link></span>
       </div>
     </footer>
   );

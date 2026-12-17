@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHead } from "@/components/PageHead";
 import { isConfigured, supabaseServer } from "@/lib/supabase/server";
+import { loadImages } from "@/lib/pricing-server";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Referanslarımız ve Müşteri Yorumları – Şafak Grup", description: "Şafak Grup Temizlik müşterilerinin gerçek değerlendirmeleri.", alternates: { canonical: "/referanslar" } };
@@ -12,6 +13,7 @@ export default async function References() {
     const { data } = await sb.from("reviews").select("id, rating, comment, display_name, created_at").eq("approved", true).order("created_at", { ascending: false }).limit(30);
     reviews = data ?? [];
   }
+  const gallery = (await loadImages()).filter((i) => i.slot === "galeri");
   return (
     <>
       <PageHead title="Referanslarımız" lead="Yalnızca hizmet almış müşterilerimizin onaylanmış yorumları yayınlanır." crumbs={[{ href: "/referanslar", label: "Referanslar" }]} />
@@ -29,6 +31,20 @@ export default async function References() {
                 </figure>
               ))}
             </div>
+          )}
+          {gallery.length > 0 && (
+            <>
+              <h2 style={{ marginTop: 40 }}>Çalışmalarımızdan</h2>
+              <div className="grid grid-3">
+                {gallery.map((g) => (
+                  <figure key={g.id} className="card" style={{ margin: 0, padding: 8 }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={g.url} alt={g.caption ?? "Şafak Grup çalışma fotoğrafı"} loading="lazy" style={{ borderRadius: 10, aspectRatio: "4/3", objectFit: "cover", width: "100%" }} />
+                    {g.caption && <figcaption className="muted" style={{ padding: "8px 4px 2px" }}>{g.caption}</figcaption>}
+                  </figure>
+                ))}
+              </div>
+            </>
           )}
         </div>
       </section>

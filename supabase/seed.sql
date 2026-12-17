@@ -5,23 +5,23 @@
 
 insert into public.settings (key, value, is_public) values
   ('pricing_published', 'false', true),
-  ('company', '{"name":"ŞAFAK GRUP","slogan":"Temiz Bir Yaşam, Daha Mutlu Yarınlar.","phone":"","whatsapp":"","email":"","address":"","city":""}', true),
+  ('company', '{"name":"ŞAFAK GRUP","slogan":"Temiz Bir Yaşam, Daha Mutlu Yarınlar.","phones":[],"emails":[],"whatsapp":"","address":"","city":""}', true),
   ('payment', '{"enabled":false,"provider":null,"mode":"sonra_ode"}', true)
 on conflict (key) do nothing;
 
 insert into public.price_items (key, grp, label, unit, amount, sort) values
   ('home.base.1+0', 'Ev – Temel fiyat', '1+0 temel fiyat', 'TL', 1200, 0),
-  ('home.ref_m2.1+0', 'Ev – Temel fiyat', '1+0 temel fiyata dahil m²', 'adet', 40, 1),
+  ('home.ref_m2.1+0', 'Ev – Temel fiyat', '1+0 temel fiyata dahil m²', 'm²', 40, 1),
   ('home.base.1+1', 'Ev – Temel fiyat', '1+1 temel fiyat', 'TL', 1500, 2),
-  ('home.ref_m2.1+1', 'Ev – Temel fiyat', '1+1 temel fiyata dahil m²', 'adet', 60, 3),
+  ('home.ref_m2.1+1', 'Ev – Temel fiyat', '1+1 temel fiyata dahil m²', 'm²', 60, 3),
   ('home.base.2+1', 'Ev – Temel fiyat', '2+1 temel fiyat', 'TL', 2000, 4),
-  ('home.ref_m2.2+1', 'Ev – Temel fiyat', '2+1 temel fiyata dahil m²', 'adet', 85, 5),
+  ('home.ref_m2.2+1', 'Ev – Temel fiyat', '2+1 temel fiyata dahil m²', 'm²', 85, 5),
   ('home.base.3+1', 'Ev – Temel fiyat', '3+1 temel fiyat', 'TL', 2500, 6),
-  ('home.ref_m2.3+1', 'Ev – Temel fiyat', '3+1 temel fiyata dahil m²', 'adet', 100, 7),
+  ('home.ref_m2.3+1', 'Ev – Temel fiyat', '3+1 temel fiyata dahil m²', 'm²', 100, 7),
   ('home.base.4+1', 'Ev – Temel fiyat', '4+1 temel fiyat', 'TL', 3000, 8),
-  ('home.ref_m2.4+1', 'Ev – Temel fiyat', '4+1 temel fiyata dahil m²', 'adet', 140, 9),
+  ('home.ref_m2.4+1', 'Ev – Temel fiyat', '4+1 temel fiyata dahil m²', 'm²', 140, 9),
   ('home.base.5+1', 'Ev – Temel fiyat', '5+1 temel fiyat', 'TL', 3500, 10),
-  ('home.ref_m2.5+1', 'Ev – Temel fiyat', '5+1 temel fiyata dahil m²', 'adet', 180, 11),
+  ('home.ref_m2.5+1', 'Ev – Temel fiyat', '5+1 temel fiyata dahil m²', 'm²', 180, 11),
   ('home.m2_extra', 'Ev – Ek alanlar', 'Dahil m² üzerindeki her m²', 'TL/m²', 15, 12),
   ('home.type_pct.daire', 'Ev – Konut tipi', 'Daire farkı', '%', 0, 13),
   ('home.type_pct.villa', 'Ev – Konut tipi', 'Villa farkı', '%', 20, 14),

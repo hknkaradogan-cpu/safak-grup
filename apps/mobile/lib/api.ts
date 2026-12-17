@@ -9,7 +9,8 @@ export class ApiError extends Error {
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!API_URL) throw new ApiError("Uygulama yapılandırılmadı (EXPO_PUBLIC_API_URL).", 0);
   const { data } = await supabase.auth.getSession();
-  const headers: Record<string, string> = { "content-type": "application/json", ...(init.headers as Record<string, string>) };
+  const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
+  const headers: Record<string, string> = { ...(isForm ? {} : { "content-type": "application/json" }), ...(init.headers as Record<string, string>) };
   if (data.session) headers.authorization = `Bearer ${data.session.access_token}`;
   let res: Response;
   try {
@@ -26,8 +27,16 @@ export interface AppConfig {
   prices: PriceTable;
   published: boolean;
   zones: { code: string; label: string }[];
-  company: { name: string; phone: string; whatsapp: string; email: string; address: string };
+  company: Company;
+  images: SiteImage[];
+  demo?: boolean;
   paymentsEnabled: boolean;
   error?: string;
 }
+export interface Company { name: string; slogan: string; phones: string[]; emails: string[]; whatsapp: string; address: string; city: string }
+export interface SiteImage { id: string; slot: string; url: string; caption?: string }
+/** Göreli adresleri (önizleme modu) tam adrese çevirir */
+export const absUrl = (u: string) => (u.startsWith("http") ? u : `${API_URL}${u}`);
+export const imageFor = (c: AppConfig | null, slot: string) => { const u = c?.images?.filter((i) => i.slot === slot).at(-1)?.url; return u ? absUrl(u) : undefined; };
+
 export const fetchConfig = () => api<AppConfig>("/api/config");
