@@ -5,6 +5,7 @@ import type { QuoteInput } from "@safak/pricing";
 import { fetchConfig, type AppConfig } from "./api";
 import * as demo from "./demo";
 import { DEMO, supabase } from "./supabase";
+import { shouldForget } from "./remember";
 
 export type Role = demo.Role | "personel_aday";
 export interface Profile { id: string; role: Role; full_name: string | null; phone: string | null; city: string; district: string; address: string; username?: string; mustChange?: boolean }
@@ -82,8 +83,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     reloadConfig();
-    if (DEMO) { demo.demoCurrent().then(applyDemo); return; }
-    supabase.auth.getSession().then(({ data }) => loadRealProfile(data.session?.user.id ?? null));
+    // "Beni hatırla" kapalıysa açılışta önceki oturum kapatılır
+    const start = shouldForget().then(async (forget) => {
+      if (!forget) return;
+      if (DEMO) await demo.demoLogout(); else await supabase.auth.signOut();
+    }).catch(() => {});
+    if (DEMO) { start.then(() => demo.demoCurrent()).then(applyDemo); return; }
+    start.then(() => supabase.auth.getSession()).then(({ data }) => loadRealProfile(data.session?.user.id ?? null));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => { loadRealProfile(s?.user.id ?? null); });
     // Realtime: yönetici kaydettiği anda (fiyat, ayar, fotoğraf) açık uygulamalar yenilenir
     const ch = supabase.channel("prices")

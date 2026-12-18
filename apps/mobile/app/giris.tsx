@@ -1,7 +1,7 @@
 // Giriş: Müşteri / Personel sekmeleri. Yönetici girişi ayrıdır (giris?tur=yonetici); müşteri ekranında görünmez.
 import { BrandBar } from "@/components/BrandBar";
 import { KScroll } from "@/components/KScroll";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 import { FadeIn } from "@/components/fx";
@@ -10,6 +10,7 @@ import { DEMO_LOGINS } from "@/lib/demo";
 import { StaffRequestAccess } from "@/components/StaffRequestAccess";
 import { AuthError, useApp, type LoginKind } from "@/lib/store";
 import { DEMO } from "@/lib/supabase";
+import { rememberedId, setRemember } from "@/lib/remember";
 import { C } from "@/lib/theme";
 
 const KINDS = [
@@ -24,6 +25,9 @@ export default function Login() {
   const [mode, setMode] = useState<"giris" | "kayit">("giris");
   const [f, setF] = useState({ identifier: "", password: "", full_name: "", phone: "", email: "", city: "", district: "", address: "" });
   const [kvkk, setKvkk] = useState(false);
+  const [remember, setRem] = useState(true);
+  // Son girilen telefon / kullanıcı adı hazır gelsin
+  useEffect(() => { let on = true; rememberedId(kind).then((v) => on && setF((o) => ({ ...o, identifier: v || "" }))); return () => { on = false; }; }, [kind]);
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,6 +47,7 @@ export default function Login() {
       if (mode === "giris") {
         if (!f.identifier.trim() || !f.password) throw new AuthError("Bilgilerinizi ve şifrenizi girin.");
         await login(kind, f.identifier, f.password);
+        await setRemember(remember, kind, f.identifier).catch(() => {});
         after(kind);
       } else {
         if (!kvkk) throw new AuthError("KVKK aydınlatma metnini onaylamalısınız.");
@@ -76,6 +81,7 @@ export default function Login() {
             <View style={{ marginTop: 10 }}>
               <Field label={idLabel} value={f.identifier} onChangeText={set("identifier")} autoCapitalize="none" keyboardType={kind !== "yonetici" && DEMO ? "phone-pad" : "email-address"} placeholder={kind === "yonetici" ? "" : DEMO ? "05xx xxx xx xx" : "ornek@eposta.com"} />
               <Field label="Şifre" secureTextEntry value={f.password} onChangeText={set("password")} />
+              <Check checked={remember} onToggle={() => setRem(!remember)}>Beni hatırla</Check>
             </View>
           ) : (
             <View style={{ marginTop: 10 }}>
