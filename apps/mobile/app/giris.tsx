@@ -1,4 +1,4 @@
-// Giriş: Müşteri / Personel / Yönetici ayrı sekmeler, hepsi şifreli
+// Giriş: Müşteri / Personel sekmeleri. Yönetici girişi ayrıdır (giris?tur=yonetici); müşteri ekranında görünmez.
 import { BrandBar } from "@/components/BrandBar";
 import { KScroll } from "@/components/KScroll";
 import { useState } from "react";
@@ -15,7 +15,6 @@ import { C } from "@/lib/theme";
 const KINDS = [
   { code: "musteri", label: "Müşteri", icon: "person" },
   { code: "personel", label: "Personel", icon: "briefcase" },
-  { code: "yonetici", label: "Yönetici", icon: "shield-checkmark" },
 ] as const;
 
 export default function Login() {
@@ -64,7 +63,7 @@ export default function Login() {
     <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <BrandBar />
       {DEMO && <DemoBanner />}
-      <Chips options={KINDS.map((k) => ({ ...k }))} value={kind} onChange={(k) => { setKind(k); setMode("giris"); setMsg(null); setIssues({}); }} />
+      {kind === "yonetici" ? null : <Chips options={KINDS.map((k) => ({ ...k }))} value={kind} onChange={(k) => { setKind(k); setMode("giris"); setMsg(null); setIssues({}); }} />}
       <FadeIn key={`${kind}-${mode}`}>
         <Card>
           <H icon={kind === "yonetici" ? "shield-checkmark" : kind === "personel" ? "briefcase" : mode === "giris" ? "log-in" : "person-add"}>
@@ -75,7 +74,7 @@ export default function Login() {
 
           {mode === "giris" ? (
             <View style={{ marginTop: 10 }}>
-              <Field label={idLabel} value={f.identifier} onChangeText={set("identifier")} autoCapitalize="none" keyboardType={kind !== "yonetici" && DEMO ? "phone-pad" : "email-address"} placeholder={kind === "yonetici" && DEMO ? "yonetici" : DEMO ? "05xx xxx xx xx" : "ornek@eposta.com"} />
+              <Field label={idLabel} value={f.identifier} onChangeText={set("identifier")} autoCapitalize="none" keyboardType={kind !== "yonetici" && DEMO ? "phone-pad" : "email-address"} placeholder={kind === "yonetici" ? "" : DEMO ? "05xx xxx xx xx" : "ornek@eposta.com"} />
               <Field label="Şifre" secureTextEntry value={f.password} onChangeText={set("password")} />
             </View>
           ) : (
@@ -102,10 +101,8 @@ export default function Login() {
         </Card>
       </FadeIn>
       {kind === "musteri" && mode === "giris" && <Btn kind="outline" icon="arrow-forward" title="Üye olmadan devam et (fiyat bak)" onPress={() => router.replace("/")} />}
-      {DEMO && kind !== "musteri" && (
-        <Notice kind="info">
-          {kind === "yonetici" ? `Önizleme yönetici hesabı: kullanıcı adı "${DEMO_LOGINS.yonetici.username}", şifre "${DEMO_LOGINS.yonetici.password}". Gerçek sürümde kendi şifrenizi belirlersiniz.` : `Önizleme personel hesabı: telefon ${DEMO_LOGINS.personel.phone}, şifre "${DEMO_LOGINS.personel.password}". Hesabı olmayan personel "Hesap talep edin" ile yöneticiden ister.`}
-        </Notice>
+      {DEMO && kind === "personel" && (
+        <Notice kind="info">{`Önizleme personel hesabı: telefon ${DEMO_LOGINS.personel.phone}, şifre "${DEMO_LOGINS.personel.password}". Hesabı olmayan personel "Hesap talep edin" ile yöneticiden ister.`}</Notice>
       )}
     </KScroll>
   );

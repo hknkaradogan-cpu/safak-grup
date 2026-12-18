@@ -22,6 +22,14 @@ export default function AdminHome() {
     Promise.all([adminBookings("beklemede"), adminStaffRequests(), listStaff(true), allUnread(userId ?? "", true), accessRequests().catch(() => [])]).then(([b, r, st, ch, ar]) => setCounts((c0) => ({ pending: b.length, requests: r.filter((x) => x.status === "yeni").length, staff: st.filter((x) => !x.approved).length + ar.filter((x) => x.status === "yeni").length, chat: ch, notices: c0.notices }))).catch(() => {});
   }, [profile, userId, loadNotices]));
   if (profile?.role !== "yonetici") return <View style={{ padding: 16 }}><Notice kind="err">Bu bölüm yalnızca yönetici hesabı içindir.</Notice><Btn icon="log-in" title="Yönetici girişi" onPress={() => router.replace({ pathname: "/giris", params: { tur: "yonetici" } })} /></View>;
+  // Varsayılan şifreyle panel açılmaz: önce kendi şifresini belirlemeli
+  if (profile.mustChange) return (
+    <ScrollView contentContainerStyle={{ padding: 16 }}>
+      <BrandBar sub="Yönetim Paneli" />
+      <Notice kind="warn">Güvenliğiniz için önce varsayılan şifreyi değiştirin. Şifreyi değiştirmeden yönetim paneli açılmaz.</Notice>
+      <Btn kind="gold" icon="key" title="Şifremi değiştir" onPress={() => router.push("/yonetim/hesap")} />
+    </ScrollView>
+  );
   const ITEMS = [
     { href: "/yonetim/rezervasyonlar", icon: "calendar", title: "Rezervasyonlar", sub: "Onayla, kesin fiyat gir, personel ata", badge: counts.pending },
     { href: "/yonetim/isler", icon: "construct", title: "İşler", sub: "Yapılan işler, personel ve alan alan fotoğraflar" },
