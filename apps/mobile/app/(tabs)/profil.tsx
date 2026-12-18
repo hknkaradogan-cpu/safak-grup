@@ -3,7 +3,7 @@ import { KScroll } from "@/components/KScroll";
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Linking, Platform, Pressable, Text, View } from "react-native";
+import { Linking, Platform, Text, View } from "react-native";
 import { useConfirm } from "@/components/confirm";
 import { FadeIn } from "@/components/fx";
 import { Badge, Btn, Card, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
@@ -102,8 +102,7 @@ function UpdateCheck() {
   }
   return (
     <View style={{ marginTop: 12, alignItems: "center", gap: 6 }}>
-      {/* Yönetici girişi müşteriye gösterilmez: sürüm yazısına 3 saniye basılı tutunca açılır */}
-      <Pressable onLongPress={() => router.push({ pathname: "/giris", params: { tur: "yonetici" } })} delayLongPress={3000} accessible={false}><Text style={{ color: C.muted, fontSize: 12 }}>Sürüm {APP_VERSION}{BUILD ? ` (derleme ${BUILD})` : ""}{DEMO ? " · önizleme" : ""}</Text></Pressable>
+      <Text style={{ color: C.muted, fontSize: 12 }}>Sürüm {APP_VERSION}{BUILD ? ` (derleme ${BUILD})` : ""}{DEMO ? " · önizleme" : ""}</Text>
       <Btn kind="outline" icon="refresh" title="Güncellemeleri denetle" onPress={check} loading={busy} />
       {msg ? <Text style={{ color: C.ok, fontWeight: "700" }}>{msg}</Text> : null}
       {found ? <UpdatePrompt force={found} onClose={() => setFound(null)} /> : null}

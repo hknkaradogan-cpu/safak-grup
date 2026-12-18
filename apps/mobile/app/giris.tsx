@@ -2,7 +2,7 @@
 import { BrandBar } from "@/components/BrandBar";
 import { KScroll } from "@/components/KScroll";
 import { useEffect, useState } from "react";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 import { FadeIn } from "@/components/fx";
 import { Btn, Card, Check, Chips, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
@@ -11,6 +11,7 @@ import { StaffRequestAccess } from "@/components/StaffRequestAccess";
 import { AuthError, useApp, type LoginKind } from "@/lib/store";
 import { DEMO } from "@/lib/supabase";
 import { rememberedId, setRemember } from "@/lib/remember";
+import { ADMIN_APP, ADMIN_LOGIN_ALLOWED } from "@/lib/variant";
 import { C } from "@/lib/theme";
 
 const KINDS = [
@@ -21,7 +22,8 @@ const KINDS = [
 export default function Login() {
   const p = useLocalSearchParams<{ tur?: LoginKind; sonra?: string }>();
   const { login, register } = useApp();
-  const [kind, setKind] = useState<LoginKind>(p.tur ?? "musteri");
+  // Yönetim uygulamasında yalnız yönetici girişi; müşteri uygulamasında yönetici girişi yok
+  const [kind, setKind] = useState<LoginKind>(ADMIN_APP ? "yonetici" : p.tur === "yonetici" && !ADMIN_LOGIN_ALLOWED ? "musteri" : p.tur ?? "musteri");
   const [mode, setMode] = useState<"giris" | "kayit">("giris");
   const [f, setF] = useState({ identifier: "", password: "", full_name: "", phone: "", email: "", city: "", district: "", address: "" });
   const [kvkk, setKvkk] = useState(false);
@@ -66,7 +68,8 @@ export default function Login() {
 
   return (
     <KScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <BrandBar />
+      {kind === "yonetici" ? <Stack.Screen options={{ title: "Yönetici Girişi" }} /> : null}
+      <BrandBar sub={kind === "yonetici" ? "Yönetim Uygulaması" : undefined} />
       {DEMO && <DemoBanner />}
       {kind === "yonetici" ? null : <Chips options={KINDS.map((k) => ({ ...k }))} value={kind} onChange={(k) => { setKind(k); setMode("giris"); setMsg(null); setIssues({}); }} />}
       <FadeIn key={`${kind}-${mode}`}>

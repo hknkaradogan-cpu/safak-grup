@@ -7,6 +7,7 @@ import { HeaderLogout } from "@/components/HeaderLogout";
 import { UpdateGate } from "@/components/UpdateGate";
 import { Splash } from "@/components/Splash";
 import { NotificationWatcher } from "@/components/NotificationWatcher";
+import { AdminAppGate } from "@/components/AdminAppGate";
 import { C } from "@/lib/theme";
 
 export default function Root() {
@@ -16,6 +17,7 @@ export default function Root() {
         <ConfirmProvider>
         <UpdateGate>
         <StatusBar style="light" />
+        <AdminAppGate />
         <Stack screenOptions={{ headerStyle: { backgroundColor: C.navy800 }, headerTintColor: C.white, headerTitleStyle: { fontWeight: "800" }, contentStyle: { backgroundColor: C.bg }, headerBackTitle: "Geri" }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="rezervasyon" options={{ title: "Randevu Oluştur" }} />

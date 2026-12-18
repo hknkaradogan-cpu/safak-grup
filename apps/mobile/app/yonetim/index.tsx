@@ -10,9 +10,10 @@ import { accessRequests, adminBookings, adminStaffRequests, allUnread, listStaff
 import { useApp } from "@/lib/store";
 import { DEMO } from "@/lib/supabase";
 import { C } from "@/lib/theme";
+import { ADMIN_APP, ADMIN_LOGIN_ALLOWED } from "@/lib/variant";
 
 export default function AdminHome() {
-  const { profile, config, userId } = useApp();
+  const { profile, config, userId, signOut } = useApp();
   const [counts, setCounts] = useState({ pending: 0, requests: 0, staff: 0, chat: 0, notices: 0 });
   const loadNotices = useCallback(() => { if (userId) listNotices(userId).then((l) => setCounts((c) => ({ ...c, notices: l.filter((n) => !n.read).length }))); }, [userId]);
   useEffect(() => onNoticesChanged(loadNotices), [loadNotices]);
@@ -21,13 +22,14 @@ export default function AdminHome() {
     loadNotices();
     Promise.all([adminBookings("beklemede"), adminStaffRequests(), listStaff(true), allUnread(userId ?? "", true), accessRequests().catch(() => [])]).then(([b, r, st, ch, ar]) => setCounts((c0) => ({ pending: b.length, requests: r.filter((x) => x.status === "yeni").length, staff: st.filter((x) => !x.approved).length + ar.filter((x) => x.status === "yeni").length, chat: ch, notices: c0.notices }))).catch(() => {});
   }, [profile, userId, loadNotices]));
-  if (profile?.role !== "yonetici") return <View style={{ padding: 16 }}><Notice kind="err">Bu bölüm yalnızca yönetici hesabı içindir.</Notice><Btn icon="log-in" title="Yönetici girişi" onPress={() => router.replace({ pathname: "/giris", params: { tur: "yonetici" } })} /></View>;
+  if (profile?.role !== "yonetici") return <View style={{ padding: 16 }}><Notice kind="err">Bu bölüm yalnızca yönetici hesabı içindir.</Notice>{ADMIN_LOGIN_ALLOWED ? <Btn icon="log-in" title="Yönetici girişi" onPress={() => router.replace({ pathname: "/giris", params: { tur: "yonetici" } })} /> : null}</View>;
   // Varsayılan şifreyle panel açılmaz: önce kendi şifresini belirlemeli
   if (profile.mustChange) return (
     <ScrollView contentContainerStyle={{ padding: 16 }}>
       <BrandBar sub="Yönetim Paneli" />
       <Notice kind="warn">Güvenliğiniz için önce varsayılan şifreyi değiştirin. Şifreyi değiştirmeden yönetim paneli açılmaz.</Notice>
       <Btn kind="gold" icon="key" title="Şifremi değiştir" onPress={() => router.push("/yonetim/hesap")} />
+      <Btn kind="outline" icon="log-out-outline" title="Çıkış yap" onPress={signOut} style={{ marginTop: 10 }} />
     </ScrollView>
   );
   const ITEMS = [
@@ -60,6 +62,7 @@ export default function AdminHome() {
         </FadeIn>
       ))}
       {!DEMO && <Muted>Raporlar, maaşlar ve roller için web yönetim panelini kullanın.</Muted>}
+      <Btn kind="outline" icon="log-out-outline" title="Çıkış yap" onPress={async () => { await signOut(); if (!ADMIN_APP) router.replace("/"); }} style={{ marginTop: 6 }} />
     </ScrollView>
   );
 }

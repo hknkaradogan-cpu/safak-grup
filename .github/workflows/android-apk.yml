@@ -13,12 +13,21 @@ on:
         default: "1"
 permissions:
   contents: write
-concurrency: { group: android-apk, cancel-in-progress: true }
 jobs:
   apk:
+    # İki uygulama: musteri = "May Şafak Grup" (müşteri + personel), yonetim = "May Şafak Yönetim" (yalnız yönetici)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { variant: musteri, apk: Safak-Grup.apk, release: android-son, pre: onizleme, branch: apk-build, title: "Android – son sürüm" }
+          - { variant: yonetim, apk: Safak-Yonetim.apk, release: android-yonetim, pre: yonetim, branch: apk-build-yonetim, title: "Yönetim uygulaması – son sürüm" }
+    concurrency: { group: "android-apk-${{ matrix.variant }}", cancel-in-progress: true }
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
+      EXPO_PUBLIC_APP_VARIANT: ${{ matrix.variant }}
+      EXPO_PUBLIC_UPDATE_URL: https://github.com/${{ github.repository }}/releases/download/${{ matrix.release }}/version.json
       EXPO_PUBLIC_DEMO: ${{ github.event.inputs.demo || '1' }}
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
@@ -60,6 +69,10 @@ jobs:
             cd apps/mobile
             # Sürüm kodu her derlemede artar: telefon yeni APK'yı "güncelleme" olarak kurar, silmeye gerek kalmaz
             node -e 'const f="app.json",j=require("./"+f);j.expo.android.versionCode=Number(process.env.EXPO_PUBLIC_BUILD);require("fs").writeFileSync(f,JSON.stringify(j,null,2))'
+            # Yönetim uygulaması: ayrı ad, ayrı paket (telefonda müşteri uygulamasının yanına ayrıca kurulur), rozetli simge
+            if [ "$EXPO_PUBLIC_APP_VARIANT" = yonetim ]; then
+              node -e 'const f="app.json",j=require("./"+f),e=j.expo;e.name="May Şafak Yönetim";e.scheme="safakyonetim";e.android.package="com.safakgrup.yonetim";e.ios.bundleIdentifier="com.safakgrup.yonetim";e.icon="./assets/yonetim/icon.png";e.android.adaptiveIcon.foregroundImage="./assets/yonetim/adaptive-icon.png";e.web.name=e.name;require("fs").writeFileSync(f,JSON.stringify(j,null,2))'
+            fi
             NODE_ENV=development npm install --no-audit --no-fund
             npx expo prebuild --platform android --no-install
             cd android
@@ -70,21 +83,22 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           N=${{ github.run_number }}
-          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "Safak-Grup-onizleme-$N.apk"
-          gh release create "onizleme-$N" "Safak-Grup-onizleme-$N.apk" --title "Önizleme sürümü $N" --notes "Şafak Grup Android önizleme sürümü (sunucusuz; veriler yalnızca telefonda tutulur)." --prerelease
-          # Sabit bağlantı (paylaş sayfası hep bunu açar): .../releases/download/android-son/Safak-Grup.apk
-          cp "Safak-Grup-onizleme-$N.apk" Safak-Grup.apk
-          gh release view android-son >/dev/null 2>&1 || gh release create android-son --title "Android – son sürüm" --notes "Her derlemede güncellenen sabit indirme bağlantısı." --prerelease
+          A="${{ matrix.apk }}"; REL="${{ matrix.release }}"; OUT="${A%.apk}-${{ matrix.pre }}-$N.apk"
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$OUT"
+          gh release create "${{ matrix.pre }}-$N" "$OUT" --title "${{ matrix.title }} ($N)" --notes "Android önizleme sürümü (sunucusuz; veriler yalnızca telefonda tutulur)." --prerelease
+          # Sabit bağlantı: .../releases/download/<release>/<apk>
+          cp "$OUT" "$A"
+          gh release view "$REL" >/dev/null 2>&1 || gh release create "$REL" --title "${{ matrix.title }}" --notes "Her derlemede güncellenen sabit indirme bağlantısı." --prerelease
           V=$(node -p 'require("./apps/mobile/app.json").expo.version')
           MSG=$(git log -1 --pretty=%s | head -c 300)
-          node -e 'require("fs").writeFileSync("version.json",JSON.stringify({version:process.argv[1],build:Number(process.argv[2]),apk:"https://github.com/${{ github.repository }}/releases/download/android-son/Safak-Grup.apk",notes:process.argv[3],date:new Date().toISOString()}))' "$V" "$N" "$MSG"
-          gh release upload android-son Safak-Grup.apk version.json --clobber
+          node -e 'require("fs").writeFileSync("version.json",JSON.stringify({version:process.argv[1],build:Number(process.argv[2]),apk:"https://github.com/${{ github.repository }}/releases/download/${{ matrix.release }}/${{ matrix.apk }}",notes:process.argv[3],date:new Date().toISOString()}))' "$V" "$N" "$MSG"
+          gh release upload "$REL" "$A" version.json --clobber
       - name: APK ve kaydı apk-build dalına koy
         if: always()
         run: |
           mkdir -p /tmp/out && tail -c 300000 build.log > /tmp/out/build.log 2>/dev/null || echo "derleme kaydı yok" > /tmp/out/build.log
-          cp Safak-Grup-onizleme-*.apk /tmp/out/ 2>/dev/null || true
+          cp *-${{ matrix.pre }}-*.apk /tmp/out/ 2>/dev/null || true
           echo "${{ job.status }} run=${{ github.run_number }} sha=${{ github.sha }} checkout=${{ steps.co.outcome }} node=${{ steps.node.outcome }} java=${{ steps.java.outcome }} build=${{ steps.build.outcome }}" > /tmp/out/STATUS.txt
-          cd /tmp/out && git init -q -b apk-build && git add -A
+          cd /tmp/out && git init -q -b ${{ matrix.branch }} && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "APK $GITHUB_RUN_NUMBER"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-build
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ${{ matrix.branch }}
