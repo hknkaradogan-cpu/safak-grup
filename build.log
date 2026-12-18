@@ -1,0 +1,81 @@
++ echo ANDROID_HOME=/usr/local/lib/android/sdk
+ANDROID_HOME=/usr/local/lib/android/sdk
++ java -version
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
++ node -v
+v22.24.0
++ NDK=/usr/local/lib/android/sdk/ndk/27.1.12297006
++ ls /usr/local/lib/android/sdk/ndk
+27.3.13750724
+29.0.14206865
+30.0.16248370
++ '[' '!' -f /usr/local/lib/android/sdk/ndk/27.1.12297006/source.properties ']'
+++ head -1
+++ ls /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager
++ SDKM=/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager
++ yes
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --install 'ndk;27.1.12297006'
++ true
++ for i in 1 2 3 4
++ '[' -f /usr/local/lib/android/sdk/ndk/27.1.12297006/source.properties ']'
++ break
++ grep Pkg.Revision /usr/local/lib/android/sdk/ndk/27.1.12297006/source.properties
+Pkg.Revision = 27.1.12297006
++ cd apps/mobile
++ node -e 'const f="app.json",j=require("./"+f);j.expo.android.versionCode=Number(process.env.EXPO_PUBLIC_BUILD);require("fs").writeFileSync(f,JSON.stringify(j,null,2))'
++ '[' musteri = yonetim ']'
++ NODE_ENV=development
++ npm install --no-audit --no-fund
+
+added 586 packages in 8s
++ npx expo prebuild --platform android --no-install
+- Creating native directory (./android)
+✔ Created native directory
+- Updating package.json
+✔ Updated package.json
+- Running prebuild
+» android: userInterfaceStyle: Install expo-system-ui in your project to enable this feature.
+- Running prebuild
+✔ Finished prebuild
++ cd android
++ ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+Downloading https://services.gradle.org/distributions/gradle-9.4.1-bin.zip
+.............10%.............20%.............30%.............40%.............50%.............60%..............70%.............80%.............90%.............100%
+
+Welcome to Gradle 9.4.1!
+
+Here are the highlights of this release:
+ - Java 26 support
+ - Non-class-based JVM tests
+ - Enhanced console progress bar
+
+For more details see https://docs.gradle.org/9.4.1/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+FAILURE: Build failed with an exception.
+
+* Where:
+Settings file '/home/runner/work/safak-grup/safak-grup/apps/mobile/node_modules/@react-native/gradle-plugin/settings.gradle.kts' line: 16
+
+* What went wrong:
+Plugin [id: 'org.gradle.toolchains.foojay-resolver-convention', version: '1.0.0'] was not found in any of the following sources:
+
+- Gradle Core Plugins (plugin is not in 'org.gradle' namespace)
+- Included Builds (No included builds contain this plugin)
+- Plugin Repositories (could not resolve plugin artifact 'org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin:1.0.0')
+  Searched in the following repositories:
+    MavenRepo
+    Google
+    Gradle Central Plugin Repository
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 21s
