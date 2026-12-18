@@ -11,7 +11,7 @@ export default function StaffChat() {
   return (
     <>
       <Stack.Screen options={{ title: "Yönetici ile sohbet" }} />
-      <ChatRoom staffId={userId} me={userId} phone={config?.company.phones?.[0]} />
+      <ChatRoom staffId={userId} me={userId} phone={config?.company.phones?.[0]} peerName="Yönetici" />
     </>
   );
 }

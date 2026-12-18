@@ -24,6 +24,7 @@ export type PayMethod = "kart" | "cuzdan";
 export interface Payment { kind: "kapora" | "kalan" | "aktarim" | "iade" | "yukleme"; amount: number; at: string; method?: PayMethod }
 export interface AccessRequest { id: string; full_name: string; phone: string; city: string; district: string; note: string; status: "yeni" | "hesap_acildi" | "reddedildi"; staff_id?: string; created_at: string }
 export interface InsuranceRecord extends InsuranceInfo { consent_at: string; submitted_at: string; sgk_status: "gonderildi" | "giris_yapildi"; sgk_entry_date?: string }
+export interface RoomMsg { id: string; room: string; sender_id: string; body: string; kind: "metin" | "gorusme"; created_at: string }
 export interface ChatMsg { id: string; staff_id: string; sender_id: string; body: string; kind: "metin" | "gorusme"; created_at: string; read_at?: string }
 export interface DemoDocument { id: string; title: string; url: string; kind: "image" | "pdf"; created_at: string }
 export interface DemoBooking {
@@ -41,6 +42,9 @@ interface State {
   images: { id: string; slot: string; url: string }[];
   documents: DemoDocument[];
   chat: ChatMsg[];
+  /** Ekip grubu ve personel arası özel mesajlar */
+  rooms: RoomMsg[];
+  roomReads: Record<string, string>;
   accessRequests: AccessRequest[];
   reviews: { id: string; booking_id: string; customer_id: string; rating: number; comment: string; approved: boolean; created_at: string }[];
   insurance: Record<string, InsuranceRecord>;
@@ -74,6 +78,8 @@ function fresh(): State {
     documents: [],
     walletTx: [],
     chat: [],
+    rooms: [],
+    roomReads: {},
     accessRequests: [],
     reviews: [],
     insurance: {},
@@ -101,6 +107,8 @@ async function st(fresh_ = false): Promise<State> {
     state!.company = { ...f.company, ...state!.company };
     // Eski kayıtları yeni yapıya taşı
     state!.chat ??= [];
+    state!.rooms ??= [];
+    state!.roomReads ??= {};
     // Marka: eski önizleme verisindeki isim ve slogan yenilenir
     if (state!.company.name === "ŞAFAK GRUP") state!.company.name = "MAY ŞAFAK GRUP";
     if (/Temiz Bir Yaşam/.test(state!.company.slogan)) state!.company.slogan = "Temizlikte Güven, Hizmette Kalite";
@@ -516,6 +524,45 @@ export async function demoChatSend(staffId: string, body: string, kind: "metin" 
 export async function demoChatUnread() {
   const u = await me(); const s = await st(true);
   return s.chat.filter((c) => c.sender_id !== u.id && !c.read_at && (isMgr(u) ? c.sender_id === c.staff_id : c.staff_id === u.id)).length;
+}
+
+// ------------------------------------------------------------- ekip grubu + özel mesaj (önizleme)
+const isTeam = (a?: Account) => !!a && a.approved !== false && (a.role === "personel" || a.role === "ekip_sefi" || a.role === "yonetici");
+function canRoom(s: State, u: Account, room: string) {
+  if (!isTeam(u)) return false;
+  if (room === "ekip") return true;
+  const m = /^dm:([^:]+):([^:]+)$/.exec(room);
+  if (!m || !(m[1] < m[2]) || (u.id !== m[1] && u.id !== m[2])) return false;
+  return isTeam(s.accounts.find((a) => a.id === m[1])) && isTeam(s.accounts.find((a) => a.id === m[2]));
+}
+export async function demoTeamMembers() {
+  const u = await me(); const s = await st(true);
+  if (!isTeam(u)) throw new DemoError("Ekip mesajları personel ve yönetici içindir.", 403);
+  return s.accounts.filter((a) => isTeam(a)).map((a) => ({ id: a.id, full_name: a.full_name, role: a.role })).sort((x, y) => x.full_name.localeCompare(y.full_name, "tr"));
+}
+export async function demoRoomMessages(room: string) {
+  const u = await me(); const s = await st(true);
+  if (!canRoom(s, u, room)) throw new DemoError("Bu konuşmayı göremezsiniz.", 403);
+  s.roomReads[`${u.id}|${room}`] = now(); await save();
+  return s.rooms.filter((m) => m.room === room).map((m) => ({ ...m, staff_id: room, sender_name: s.accounts.find((a) => a.id === m.sender_id)?.full_name ?? "" }));
+}
+export async function demoRoomSend(room: string, body: string, kind: "metin" | "gorusme" = "metin") {
+  const u = await me(); const s = await st(true);
+  if (!canRoom(s, u, room)) throw new DemoError("Bu konuşmaya yazamazsınız.", 403);
+  const t = body.trim().slice(0, 2000);
+  if (!t) return;
+  s.rooms.push({ id: id(), room, sender_id: u.id, body: t, kind, created_at: now() });
+  s.roomReads[`${u.id}|${room}`] = now(); await save();
+}
+/** Kullanıcının odaları: son mesaj ve okunmamış sayısı */
+export async function demoRoomSummary() {
+  const u = await me(); const s = await st(true);
+  if (!isTeam(u)) return [];
+  const rooms = [...new Set(s.rooms.map((m) => m.room))].filter((r) => canRoom(s, u, r));
+  return rooms.map((room) => {
+    const m = s.rooms.filter((x) => x.room === room); const seen = s.roomReads[`${u.id}|${room}`] ?? "";
+    return { room, last: m.at(-1) ?? null, unread: m.filter((x) => x.sender_id !== u.id && x.created_at > seen).length };
+  });
 }
 
 // ------------------------------------------------------------- personel hesap talebi + sigorta bilgileri (önizleme)

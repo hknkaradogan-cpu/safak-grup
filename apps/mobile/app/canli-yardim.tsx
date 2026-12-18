@@ -23,7 +23,7 @@ export default function LiveHelp() {
   return (
     <>
       <Stack.Screen options={{ title: "Canlı Yardım" }} />
-      <ChatRoom staffId={userId} me={userId} phone={c?.phones?.[0]} />
+      <ChatRoom staffId={userId} me={userId} phone={c?.phones?.[0]} peerName="Müşteri temsilcisi" />
     </>
   );
 }

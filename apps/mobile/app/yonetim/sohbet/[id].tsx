@@ -12,7 +12,7 @@ export default function AdminChat() {
   return (
     <>
       <Stack.Screen options={{ title: ad || "Sohbet" }} />
-      <ChatRoom staffId={id} me={userId} phone={tel} />
+      <ChatRoom staffId={id} me={userId} phone={tel} peerName={ad} />
     </>
   );
 }

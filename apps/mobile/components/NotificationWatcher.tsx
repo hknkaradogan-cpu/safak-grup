@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState } from "react-native";
-import { adminBookings, chatUnread, myBookings, staffTasks, accessRequests } from "@/lib/data";
+import { adminBookings, allUnread, chatUnread, myBookings, staffTasks, accessRequests } from "@/lib/data";
 import { CATEGORY_LABEL, fmtDay } from "@/lib/labels";
 import { notify, registerPushToken, setupNotifications } from "@/lib/notify";
 import { useApp } from "@/lib/store";
@@ -47,8 +47,8 @@ export function NotificationWatcher() {
           }
         }
         {
-          const n = await chatUnread(userId!, role === "yonetici");
-          if (unread.current !== null && n > unread.current) await notify(userId!, { id: `mesaj-${Date.now()}`, title: "Yeni mesaj 💬", body: role === "yonetici" ? "Personel veya müşteriden yeni mesaj var." : role === "musteri" ? "Canlı yardımdan yeni yanıt var." : "Yöneticiden yeni mesaj var.", link: role === "yonetici" ? "/yonetim/sohbetler" : role === "musteri" ? "/canli-yardim" : "/sohbet" });
+          const n = role === "musteri" ? await chatUnread(userId!, false) : await allUnread(userId!, role === "yonetici");
+          if (unread.current !== null && n > unread.current) await notify(userId!, { id: `mesaj-${Date.now()}`, title: "Yeni mesaj 💬", body: role === "yonetici" ? "Personel, ekip grubu veya müşteriden yeni mesaj var." : role === "musteri" ? "Canlı yardımdan yeni yanıt var." : "Yöneticiden veya ekipten yeni mesaj var.", link: role === "musteri" ? "/canli-yardim" : "/mesajlar" });
           unread.current = n;
         }
         await AsyncStorage.setItem(k, now);

@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { ScrollView, Text, View } from "react-native";
 import { FadeIn } from "@/components/fx";
 import { Btn, DemoBanner, Muted, Notice, PressScale } from "@/components/ui";
-import { accessRequests, adminBookings, adminStaffRequests, chatUnread, listStaff } from "@/lib/data";
+import { accessRequests, adminBookings, adminStaffRequests, allUnread, listStaff } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { DEMO } from "@/lib/supabase";
 import { C } from "@/lib/theme";
@@ -19,7 +19,7 @@ export default function AdminHome() {
   useFocusEffect(useCallback(() => {
     if (profile?.role !== "yonetici") return;
     loadNotices();
-    Promise.all([adminBookings("beklemede"), adminStaffRequests(), listStaff(true), chatUnread(userId ?? "", true), accessRequests().catch(() => [])]).then(([b, r, st, ch, ar]) => setCounts((c0) => ({ pending: b.length, requests: r.filter((x) => x.status === "yeni").length, staff: st.filter((x) => !x.approved).length + ar.filter((x) => x.status === "yeni").length, chat: ch, notices: c0.notices }))).catch(() => {});
+    Promise.all([adminBookings("beklemede"), adminStaffRequests(), listStaff(true), allUnread(userId ?? "", true), accessRequests().catch(() => [])]).then(([b, r, st, ch, ar]) => setCounts((c0) => ({ pending: b.length, requests: r.filter((x) => x.status === "yeni").length, staff: st.filter((x) => !x.approved).length + ar.filter((x) => x.status === "yeni").length, chat: ch, notices: c0.notices }))).catch(() => {});
   }, [profile, userId, loadNotices]));
   if (profile?.role !== "yonetici") return <View style={{ padding: 16 }}><Notice kind="err">Bu bölüm yalnızca yönetici hesabı içindir.</Notice><Btn icon="log-in" title="Yönetici girişi" onPress={() => router.replace({ pathname: "/giris", params: { tur: "yonetici" } })} /></View>;
   const ITEMS = [
@@ -27,7 +27,7 @@ export default function AdminHome() {
     { href: "/yonetim/isler", icon: "construct", title: "İşler", sub: "Yapılan işler, personel ve alan alan fotoğraflar" },
     { href: "/yonetim/odemeler", icon: "wallet", title: "Ödemeler", sub: "Güvencede bekleyen, firmaya aktarılan" },
     { href: "/bildirimler", icon: "notifications", title: "Bildirimler", sub: "Yeni randevu, tamamlanan iş, talepler", badge: counts.notices },
-    { href: "/yonetim/sohbetler", icon: "chatbubbles", title: "Sohbet", sub: "Personelle mesajlaşma, görüntülü görüşme", badge: counts.chat },
+    { href: "/mesajlar", icon: "chatbubbles", title: "Mesajlar", sub: "Ekip grubu, özel mesaj, sesli ve görüntülü arama", badge: counts.chat },
     { href: "/yonetim/personeller", icon: "id-card", title: "Personeller", sub: "Hesap talepleri, personel ekle, sigorta, izinler", badge: counts.staff },
     { href: "/yonetim/talepler", icon: "people", title: "Personel talepleri", sub: "İşletmelerden gelen talepler", badge: counts.requests },
     { href: "/yonetim/fiyatlar", icon: "pricetags", title: "Fiyatları düzenle", sub: "Tüm fiyatları kendiniz yazın, kaydedin" },

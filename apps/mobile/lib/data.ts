@@ -275,6 +275,53 @@ export function watchChat(staffId: string | null, cb: () => void): () => void {
   return () => { supabase.removeChannel(ch); };
 }
 
+// ------------------------------------------------------------------ ekip grubu + personel arası özel mesaj
+export interface TeamMember { id: string; full_name: string; role: string }
+export interface RoomSummary { room: string; last: { body: string; created_at: string; sender_id: string } | null; unread: number }
+/** İki kişilik özel oda adı (sıra her iki tarafta aynı olsun diye küçük kimlik önce) */
+export const dmRoom = (a: string, b: string) => (a < b ? `dm:${a}:${b}` : `dm:${b}:${a}`);
+
+export async function teamMembers(): Promise<TeamMember[]> {
+  if (DEMO) return demo.demoTeamMembers();
+  const { data, error } = await supabase.rpc("team_members");
+  if (error) throw new Error(error.message);
+  return (data ?? []) as TeamMember[];
+}
+export async function roomMessages(room: string, me: string): Promise<ChatMessage[]> {
+  if (DEMO) return demo.demoRoomMessages(room);
+  const { data, error } = await supabase.from("room_messages").select("id, room, sender_id, body, kind, created_at, profiles!room_messages_sender_id_fkey(full_name)").eq("room", room).order("created_at").limit(500);
+  if (error) throw new Error(error.message);
+  await supabase.from("room_reads").upsert({ user_id: me, room, read_at: new Date().toISOString() });
+  return (data ?? []).map((r: Record<string, any>) => ({ ...r, id: String(r.id), staff_id: room, sender_name: r.profiles?.full_name ?? "" }) as ChatMessage); // eslint-disable-line @typescript-eslint/no-explicit-any
+}
+export async function sendRoom(room: string, me: string, body: string, kind: "metin" | "gorusme" = "metin") {
+  if (DEMO) return demo.demoRoomSend(room, body, kind);
+  const { error } = await supabase.from("room_messages").insert({ room, sender_id: me, body: body.trim().slice(0, 2000), kind });
+  if (error) throw new Error(error.message);
+  await supabase.from("room_reads").upsert({ user_id: me, room, read_at: new Date().toISOString() });
+}
+export async function roomSummary(me: string): Promise<RoomSummary[]> {
+  if (DEMO) return demo.demoRoomSummary();
+  const [{ data: msgs }, { data: reads }] = await Promise.all([
+    supabase.from("room_messages").select("room, sender_id, body, created_at").order("created_at").limit(2000),
+    supabase.from("room_reads").select("room, read_at").eq("user_id", me),
+  ]);
+  const seen = new Map((reads ?? []).map((r: { room: string; read_at: string }) => [r.room, r.read_at]));
+  const by = new Map<string, { body: string; created_at: string; sender_id: string; room: string }[]>();
+  for (const m of (msgs ?? []) as { body: string; created_at: string; sender_id: string; room: string }[]) by.set(m.room, [...(by.get(m.room) ?? []), m]);
+  return [...by].map(([room, m]) => ({ room, last: m.at(-1) ?? null, unread: m.filter((x) => x.sender_id !== me && Date.parse(x.created_at) > Date.parse(seen.get(room) ?? "1970-01-01")).length }));
+}
+/** Yönetici/personel konuşmaları + ekip odalarındaki okunmamış mesajların toplamı */
+export async function allUnread(me: string, manager: boolean): Promise<number> {
+  const [a, r] = await Promise.all([chatUnread(me, manager), roomSummary(me).catch(() => [])]);
+  return a + r.reduce((n, x) => n + x.unread, 0);
+}
+export function watchRoom(room: string, cb: () => void): () => void {
+  if (DEMO) { const t = setInterval(cb, 2500); return () => clearInterval(t); }
+  const ch = supabase.channel(`oda-${room}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "room_messages", filter: `room=eq.${room}` }, cb).subscribe();
+  return () => { supabase.removeChannel(ch); };
+}
+
 // ------------------------------------------------------------------ personel hesap talebi (mağazadan indiren)
 export interface AccessRequest { id: string; full_name: string; phone: string; city: string; district: string; note: string; status: "yeni" | "hesap_acildi" | "reddedildi"; created_at: string }
 export class FormError extends Error { constructor(m: string, public issues: Record<string, string> = {}) { super(m); } }

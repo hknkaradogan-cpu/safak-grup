@@ -3,7 +3,7 @@
     "name": "May Şafak Grup",
     "slug": "safak-grup",
     "scheme": "safakgrup",
-    "version": "1.7.1",
+    "version": "1.8.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "primaryColor": "#0a2554",
@@ -18,9 +18,10 @@
       "supportsTablet": false,
       "buildNumber": "1",
       "infoPlist": {
-        "NSCameraUsageDescription": "İş öncesi ve sonrası fotoğraf çekmek için kamera kullanılır.",
+        "NSCameraUsageDescription": "İş fotoğrafları çekmek ve uygulama içi görüntülü arama için kamera kullanılır.",
         "NSPhotoLibraryUsageDescription": "İş fotoğraflarını galeriden seçmek için kullanılır.",
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSMicrophoneUsageDescription": "Uygulama içi sesli ve görüntülü arama için mikrofon kullanılır."
       }
     },
     "android": {
@@ -32,7 +33,9 @@
       },
       "permissions": [
         "CAMERA",
-        "REQUEST_INSTALL_PACKAGES"
+        "REQUEST_INSTALL_PACKAGES",
+        "RECORD_AUDIO",
+        "MODIFY_AUDIO_SETTINGS"
       ]
     },
     "plugins": [

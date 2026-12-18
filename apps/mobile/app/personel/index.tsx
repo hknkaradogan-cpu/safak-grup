@@ -7,7 +7,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Linking, Platform, RefreshControl, Text, View } from "react-native";
 import { FadeIn } from "@/components/fx";
 import { Badge, Btn, Card, Chips, DemoBanner, Field, H, Muted, Notice } from "@/components/ui";
-import { addJobPhoto, myLeaves, requestLeave, staffSetStatus, staffTasks, type BookingView, chatUnread } from "@/lib/data";
+import { addJobPhoto, myLeaves, requestLeave, staffSetStatus, staffTasks, type BookingView, allUnread } from "@/lib/data";
 import { CATEGORY_LABEL, STATUS_LABEL, fmtDay } from "@/lib/labels";
 import { useApp } from "@/lib/store";
 import { useConfirm } from "@/components/confirm";
@@ -27,7 +27,7 @@ export default function StaffHome() {
   const [leaves, setLeaves] = useState<{ id: string | number; start_date: string; end_date: string; status: string }[]>([]);
   const [msg, setMsg] = useState("");
   const [unread, setUnread] = useState(0);
-  useFocusEffect(useCallback(() => { if (userId) chatUnread(userId, false).then(setUnread).catch(() => {}); }, [userId]));
+  useFocusEffect(useCallback(() => { if (userId) allUnread(userId, false).then(setUnread).catch(() => {}); }, [userId]));
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -74,7 +74,7 @@ export default function StaffHome() {
       <BrandBar sub="Personel Paneli" />
       {DEMO && <DemoBanner />}
       <Btn kind="outline" icon="notifications" title="Bildirimler" onPress={() => router.push("/bildirimler")} style={{ marginBottom: 10 }} />
-      <Btn kind="gold" icon="chatbubbles" title={unread ? `Yönetici ile sohbet (${unread} yeni)` : "Yönetici ile sohbet"} onPress={() => router.push("/sohbet")} style={{ marginBottom: 10 }} />
+      <Btn kind="gold" icon="chatbubbles" title={unread ? `Mesajlar (${unread} yeni)` : "Mesajlar · grup ve özel"} onPress={() => router.push("/mesajlar")} style={{ marginBottom: 10 }} />
       <Btn kind="outline" icon="shield-checkmark" title="Sigorta bilgilerim (SGK girişi için)" onPress={() => router.push("/bilgilerim")} style={{ marginBottom: 10 }} />
       {profile?.mustChange ? <Notice kind="warn">Yöneticinin verdiği geçici şifreyi kullanıyorsunuz. Lütfen şimdi değiştirin.</Notice> : null}
       {profile?.mustChange ? <Btn kind="outline" icon="key" title="Şifremi değiştir" onPress={() => router.push("/yonetim/hesap")} style={{ marginBottom: 10 }} /> : null}
